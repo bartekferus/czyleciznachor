@@ -1,7 +1,7 @@
 # Czy leci Znachor?
 
 Strona, która odpowiada, czy, kiedy i na jakim kanale leci w telewizji „Znachor” (1981) Jerzego Hoffmana.
-https://bartekferus.github.io/czyleciznachor/
+https://czyleciznachor.pl
 
 ## Uruchomienie
 

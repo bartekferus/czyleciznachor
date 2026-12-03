@@ -17,3 +17,4 @@
 # Odwołana emisja: usuń jej wiersz. Wiersz po emisji możesz zostawić albo usunąć, emisja zostaje w archiwum.
 # Błąd w pliku zatrzyma publikację i GitHub przyśle maila; strona do tego czasu zostaje w poprzedniej wersji.
 
+2026-12-10 16:00 | Novela TV | 18:40
