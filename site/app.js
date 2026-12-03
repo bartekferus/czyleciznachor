@@ -157,7 +157,9 @@ function renderAnswer(st) {
     ui.stale.textContent = nb(`Uwaga: program ostatnio udało się sprawdzić ${C.longDate(st.generatedMs)} o ${C.hhmm(st.generatedMs)}. Godziny mogły się zmienić.`);
   } else ui.stale.hidden = true;
 
-  document.title = `${titleFor(st)} · Czy leci Znachor?`;
+  // Tytuł karty zmienia się tylko, gdy film leci albo zaraz się zacznie. Na co dzień zostaje tytuł z HTML,
+  // ten sam, który wyszukiwarka pokazuje w wynikach.
+  document.title = st.kind === 'live' || st.kind === 'soon' ? `${titleFor(st)} · Czy leci Znachor?` : BASE_TITLE;
 }
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -165,11 +167,10 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const nb = (s) => s.replace(/(\d) /g, '$1\u00a0');
 // Nazwa stacji nie łamie się w środku („TVP / Polonia”, „Novela / TV”).
 const unbroken = (name) => name.replace(/ /g, '\u00a0');
+const BASE_TITLE = document.title;
 function titleFor(st) {
   if (st.kind === 'live') return `Leci teraz na kanale ${st.live.channel}!`;
-  if (st.kind === 'soon') return `${cap(C.relDay(st.next.startMs, st.now))} o ${C.hhmm(st.next.startMs)}`;
-  if (st.kind === 'next') return `Najbliżej ${C.ddmm(st.next.startMs)}`;
-  return 'Na razie nie';
+  return `${cap(C.relDay(st.next.startMs, st.now))} o ${C.hhmm(st.next.startMs)}`;
 }
 
 function renderTicking(st) {
@@ -191,13 +192,6 @@ function renderTicking(st) {
 }
 
 // ---------- kolejne emisje ----------
-function sourceText(e) {
-  const names = { 'epg.ovh': 'epg.ovh', reczne: 'programu nadawcy' };
-  const s = (e.sources || []).map((x) => names[x] || x);
-  const by = s.length > 1 ? `wg ${s.join(' i ')}` : `wg ${s[0] || 'programu TV'}`;
-  return e.stopEstimated ? `${by}, koniec szacunkowy` : by;
-}
-
 function renderLeaves(st) {
   const items = [...st.lives, ...st.upcoming];
   ui.leaves.replaceChildren(...items.map((e, i) => {
@@ -212,7 +206,7 @@ function renderLeaves(st) {
       el('span', { class: 'leaf__body' },
         el('span', { class: 'leaf__date' }, `${C.MONTHS_GEN[p.m - 1]} · ${C.WEEKDAYS_SHORT[p.wd]}`),
         el('span', { class: 'leaf__what' }, el('b', {}, C.hhmm(e.startMs)), ' ', el('span', { class: 'leaf__channel' }, e.channel)),
-        el('span', { class: 'leaf__src' }, sourceText(e)),
+        el('span', { class: 'leaf__src' }, C.sourceText(e)),
         el('span', { class: 'sr-only' }, label),
       ),
       el('span', { class: 'leaf__side' },
@@ -261,10 +255,8 @@ function renderRelated(st) {
 }
 
 function renderUpdated(norm) {
-  if (!Number.isFinite(norm.generatedMs)) return;
-  const fail = Object.entries(norm.sources || {}).filter(([, s]) => !s.ok).map(([k]) => k);
-  ui.updated.textContent = `Ostatnia aktualizacja programu: ${C.longDate(norm.generatedMs)}, ${C.hhmm(norm.generatedMs)}.` +
-    (fail.length ? ` Tym razem nie odpowiedziało: ${fail.join(', ')}.` : '');
+  const text = C.updatedSentence(norm);
+  if (text) ui.updated.textContent = text;
 }
 
 // ---------- odwrocie ----------

@@ -157,6 +157,22 @@ export function othersSentence(st, e) {
   return out.join(' ');
 }
 
+/** Skąd wiemy o emisji: „wg epg.ovh”, „wg programu nadawcy, koniec szacunkowy”. */
+export function sourceText(e) {
+  const names = { 'epg.ovh': 'epg.ovh', reczne: 'programu nadawcy' };
+  const s = (e.sources || []).map((x) => names[x] || x);
+  const by = s.length > 1 ? `wg ${s.join(' i ')}` : `wg ${s[0] || 'programu TV'}`;
+  return e.stopEstimated ? `${by}, koniec szacunkowy` : by;
+}
+
+/** Wiersz w stopce: „Ostatnia aktualizacja programu TV: czwartek, 3 grudnia, 14:06.” albo null bez daty. */
+export function updatedSentence(norm) {
+  if (!Number.isFinite(norm.generatedMs)) return null;
+  const fail = Object.entries(norm.sources || {}).filter(([, s]) => !s.ok).map(([k]) => k);
+  return `Ostatnia aktualizacja programu TV: ${longDate(norm.generatedMs)}, ${hhmm(norm.generatedMs)}.` +
+    (fail.length ? ` Tym razem nie odpowiedziało: ${fail.join(', ')}.` : '');
+}
+
 /** Odpowiedź w jednym zdaniu (np. do <title> i komunikatów aria-live). */
 export function answerSentence(st) {
   if (st.kind === 'live') return `Tak! Znachor leci teraz na kanale ${st.live.channel}, do ${hhmm(st.live.stopMs)}.`;

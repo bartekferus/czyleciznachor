@@ -52,6 +52,13 @@ jobs:
             echo "Bez zmian w emisjach, nie zapisuję."
           fi
 
+      - name: Odpowiedź w HTML
+        # Najbliższa emisja, listy emisji i dane strukturalne wpisane w kopię strony, która idzie na serwer:
+        # dla wyszukiwarek i podglądów linków, które nie uruchamiają JavaScriptu. Repozytorium się nie zmienia.
+        # Gdyby krok się nie udał, strona wychodzi bez tego, tak jak dawniej.
+        continue-on-error: true
+        run: node scripts/prerender.mjs site/index.html
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v4
