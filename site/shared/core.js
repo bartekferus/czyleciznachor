@@ -1,0 +1,292 @@
+// Silnik strony: stany, czas warszawski, polskie formaty, kalendarz .ics.
+// Czyste funkcje (bez DOM), więc da się je testować w Node.
+
+export const TZ = 'Europe/Warsaw';
+export const SOON_MS = 24 * 3600e3;        // próg dużego odliczania
+export const RECENT_DAYS = 30;             // „niedawno”
+export const STALE_MS = 24 * 3600e3;       // dane starsze niż doba = mogą być nieaktualne
+const DAY = 864e5;
+
+export const LINKS = [
+  { id: 'filmweb', name: 'Filmweb', url: 'https://www.filmweb.pl/film/Znachor-1981-1175' },
+  { id: 'letterboxd', name: 'Letterboxd', url: 'https://letterboxd.com/film/the-quack/' },
+  { id: 'imdb', name: 'IMDb', url: 'https://www.imdb.com/title/tt0084953/' },
+];
+
+// ---------- czas ----------
+
+const partsFmt = new Intl.DateTimeFormat('en-US', {
+  timeZone: TZ, hourCycle: 'h23', weekday: 'short',
+  year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
+});
+const WD = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+
+/** Składowe daty w Warszawie: { y, m (1-12), d, h, mi, s, wd (0=niedziela) } */
+export function wParts(ms) {
+  const o = {};
+  for (const p of partsFmt.formatToParts(new Date(ms))) o[p.type] = p.value;
+  return { y: +o.year, m: +o.month, d: +o.day, h: +o.hour, mi: +o.minute, s: +o.second, wd: WD[o.weekday] };
+}
+
+/** Numer dnia w kalendarzu (niezależny od godziny), do porównań „dziś/jutro”. */
+export function dayIndex(ms) {
+  const p = wParts(ms);
+  return Math.round(Date.UTC(p.y, p.m - 1, p.d) / DAY);
+}
+
+export const WEEKDAYS = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
+export const WEEKDAYS_SHORT = ['niedz.', 'pon.', 'wt.', 'śr.', 'czw.', 'pt.', 'sob.'];
+/** „w niedzielę”, „we wtorek”… – do zdań typu „leciał w czwartek”. */
+export const ON_WEEKDAY = ['w niedzielę', 'w poniedziałek', 'we wtorek', 'w środę', 'w czwartek', 'w piątek', 'w sobotę'];
+export const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
+export const MONTHS_GEN = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+
+const pad = (n) => String(n).padStart(2, '0');
+export const hhmm = (ms) => { const p = wParts(ms); return `${pad(p.h)}:${pad(p.mi)}`; };
+export const ddmm = (ms) => { const p = wParts(ms); return `${pad(p.d)}.${pad(p.m)}`; };
+export const longDate = (ms) => { const p = wParts(ms); return `${WEEKDAYS[p.wd]}, ${p.d} ${MONTHS_GEN[p.m - 1]}`; };
+/** „w czwartek, 10 grudnia” */
+export const onDate = (ms) => { const p = wParts(ms); return `${ON_WEEKDAY[p.wd]}, ${p.d} ${MONTHS_GEN[p.m - 1]}`; };
+
+/** Polska odmiana: plural(5, 'dzień', 'dni', 'dni') */
+export function plural(n, one, few, many) {
+  const a = Math.abs(n);
+  if (a === 1) return one;
+  const t = a % 10, h = a % 100;
+  return t >= 2 && t <= 4 && (h < 12 || h > 14) ? few : many;
+}
+
+/** „dziś”, „jutro”, „pojutrze”, „za 8 dni”, „wczoraj”, „przedwczoraj”, „3 dni temu” */
+export function relDay(ms, now) {
+  const diff = dayIndex(ms) - dayIndex(now);
+  if (diff === 0) return 'dziś';
+  if (diff === 1) return 'jutro';
+  if (diff === 2) return 'pojutrze';
+  if (diff === -1) return 'wczoraj';
+  if (diff === -2) return 'przedwczoraj';
+  return diff > 0 ? `za ${diff} ${plural(diff, 'dzień', 'dni', 'dni')}` : `${-diff} ${plural(-diff, 'dzień', 'dni', 'dni')} temu`;
+}
+
+/** Rozbicie czasu na dni/godz/min/sek. */
+export function split(ms) {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  return { days: Math.floor(t / 86400), hours: Math.floor((t % 86400) / 3600), minutes: Math.floor((t % 3600) / 60), seconds: t % 60 };
+}
+
+/** „2 godz. 14 min” – krótko, do zdań. */
+export function durationText(ms) {
+  const { days, hours, minutes } = split(ms);
+  const out = [];
+  if (days) out.push(`${days} ${plural(days, 'dzień', 'dni', 'dni')}`);
+  if (hours) out.push(`${hours} godz.`);
+  if (!days && minutes) out.push(`${minutes} min`);
+  return out.join(' ') || 'mniej niż minutę';
+}
+
+// ---------- stan ----------
+
+/** Odczytuje ?now=… (do podglądu stanów), w przeciwnym razie zegar przeglądarki. */
+export function clockOffsetFromUrl(search = (typeof location !== 'undefined' ? location.search : '')) {
+  const v = new URLSearchParams(search).get('now');
+  if (!v) return 0;
+  const t = Date.parse(v);
+  return Number.isFinite(t) ? t - Date.now() : 0;
+}
+
+export function normalize(data) {
+  const emisje = (data?.emisje || [])
+    .map((e) => ({ ...e, startMs: Date.parse(e.start), stopMs: Date.parse(e.stop) }))
+    .filter((e) => Number.isFinite(e.startMs) && Number.isFinite(e.stopMs))
+    .sort((a, b) => a.startMs - b.startMs);
+  const powiazane = (data?.powiazane || [])
+    .map((e) => ({ ...e, startMs: Date.parse(e.start), stopMs: Date.parse(e.stop) }))
+    .filter((e) => Number.isFinite(e.startMs));
+  return { ...data, emisje, powiazane, generatedMs: Date.parse(data?.generatedAt) };
+}
+
+/**
+ * Stan strony w chwili `now`.
+ * kind: 'live' (leci teraz) | 'soon' (≤24 h) | 'next' (jest w programie) | 'none' (brak w programie)
+ */
+export function computeState(norm, now) {
+  // Dwa kanały mogą nadawać film w tym samym czasie: `live` to ten, który zaczął pierwszy, `lives` to wszystkie.
+  const lives = norm.emisje.filter((e) => e.startMs <= now && now < e.stopMs);
+  const live = lives[0] || null;
+  const upcoming = norm.emisje.filter((e) => e.startMs > now);
+  const past = norm.emisje.filter((e) => e.stopMs <= now).reverse();
+  const recent = past.filter((e) => now - e.stopMs <= RECENT_DAYS * DAY);
+  const next = upcoming[0] || null;
+  const kind = live ? 'live' : next ? (next.startMs - now <= SOON_MS ? 'soon' : 'next') : 'none';
+  const yearStart = Date.parse(`${wParts(now).y}-01-01T00:00:00+01:00`);
+  return {
+    kind, now, live, lives, next, upcoming, recent,
+    last: past[0] || null,
+    countThisYear: norm.emisje.filter((e) => e.startMs >= yearStart && e.startMs <= now).length,
+    related: norm.powiazane.filter((p) => p.stopMs > now),
+    progress: live ? { elapsed: now - live.startMs, total: live.stopMs - live.startMs, left: live.stopMs - now } : null,
+    countdown: next ? next.startMs - now : null,
+    stale: !Number.isFinite(norm.generatedMs) || now - norm.generatedMs > STALE_MS,
+    generatedMs: norm.generatedMs,
+  };
+}
+
+/** Pozostałe emisje (trwające albo przyszłe) z tego samego dnia co `e`, np. druga stacja wieczorem. */
+export function sameDayOthers(st, e) {
+  const day = dayIndex(e.startMs);
+  return [...st.lives, ...st.upcoming].filter((x) => x !== e && dayIndex(x.startMs) === day);
+}
+
+/**
+ * Zdanie o pozostałych emisjach tego dnia albo null.
+ * „Równolegle leci też na kanale TVP Polonia.” / „Jutro także: 20:00, Novela TV.”
+ * Godzina z nazwą stacji jest spięta twardymi spacjami, żeby wiersz nie łamał się w środku („TVP / Polonia”).
+ */
+export function othersSentence(st, e) {
+  const others = sameDayOthers(st, e);
+  if (!others.length) return null;
+  const nb = (s) => s.replace(/ /g, '\u00a0');
+  const parallel = others.filter((x) => x.startMs <= st.now);
+  const later = others.filter((x) => x.startMs > st.now);
+  const out = [];
+  if (parallel.length) out.push(`Równolegle leci też na ${parallel.length > 1 ? 'kanałach' : 'kanale'} ${parallel.map((x) => nb(x.channel)).join(' i ')}.`);
+  if (later.length) {
+    const diff = dayIndex(e.startMs) - dayIndex(st.now);
+    const when = diff === 0 ? (e.startMs <= st.now ? 'Dziś jeszcze' : 'Dziś także') : diff === 1 ? 'Jutro także' : 'Tego dnia także';
+    out.push(`${when}: ${later.map((x) => nb(`${hhmm(x.startMs)}, ${x.channel}`)).join('; ')}.`);
+  }
+  return out.join(' ');
+}
+
+/** Odpowiedź w jednym zdaniu (np. do <title> i komunikatów aria-live). */
+export function answerSentence(st) {
+  if (st.kind === 'live') return `Tak! Znachor leci teraz na kanale ${st.live.channel}, do ${hhmm(st.live.stopMs)}.`;
+  if (st.kind === 'soon') return `Niedługo: ${relDay(st.next.startMs, st.now)} o ${hhmm(st.next.startMs)} na kanale ${st.next.channel}.`;
+  if (st.kind === 'next') return `Nie dziś. Najbliżej: ${longDate(st.next.startMs)}, ${hhmm(st.next.startMs)}, ${st.next.channel}.`;
+  return st.last
+    ? `Na razie nie. Ostatnio leciał ${relDay(st.last.startMs, st.now)} na kanale ${st.last.channel}.`
+    : 'Na razie nie ma go w programie.';
+}
+
+// ---------- kalendarz Polski: święta, wschód i zachód słońca, faza księżyca ----------
+
+function easter(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+  return Date.UTC(y, month - 1, day);
+}
+
+/** Nazwa święta państwowego w Polsce albo null. */
+export function holiday(ms) {
+  const p = wParts(ms);
+  const fixed = {
+    '1-1': 'Nowy Rok', '1-6': 'Trzech Króli', '5-1': 'Święto Pracy', '5-3': 'Święto Konstytucji 3 Maja',
+    '8-15': 'Wniebowzięcie NMP', '11-1': 'Wszystkich Świętych', '11-11': 'Narodowe Święto Niepodległości',
+    '12-25': 'Boże Narodzenie', '12-26': 'Drugi dzień świąt',
+  };
+  if (p.y >= 2025) fixed['12-24'] = 'Wigilia';
+  const key = `${p.m}-${p.d}`;
+  if (fixed[key]) return fixed[key];
+  const e = easter(p.y), today = Date.UTC(p.y, p.m - 1, p.d);
+  const off = Math.round((today - e) / DAY);
+  return { 0: 'Wielkanoc', 1: 'Poniedziałek Wielkanocny', 49: 'Zesłanie Ducha Świętego', 60: 'Boże Ciało' }[off] || null;
+}
+
+export function dayOfYear(ms) {
+  const p = wParts(ms);
+  const doy = Math.round((Date.UTC(p.y, p.m - 1, p.d) - Date.UTC(p.y, 0, 1)) / DAY) + 1;
+  const len = (p.y % 4 === 0 && p.y % 100 !== 0) || p.y % 400 === 0 ? 366 : 365;
+  return { doy, left: len - doy };
+}
+
+/** Wschód i zachód słońca w Warszawie (algorytm NOAA), jako ms UTC. */
+export function sunTimes(ms, lat = 52.2297, lon = 21.0122) {
+  const p = wParts(ms);
+  const rad = Math.PI / 180;
+  const N = dayOfYear(ms).doy;
+  const calc = (rising) => {
+    const lngHour = lon / 15;
+    const t = N + ((rising ? 6 : 18) - lngHour) / 24;
+    const M = 0.9856 * t - 3.289;
+    let L = M + 1.916 * Math.sin(M * rad) + 0.02 * Math.sin(2 * M * rad) + 282.634;
+    L = (L + 360) % 360;
+    let RA = Math.atan(0.91764 * Math.tan(L * rad)) / rad;
+    RA = (RA + 360) % 360;
+    RA = (RA + Math.floor(L / 90) * 90 - Math.floor(RA / 90) * 90) / 15;
+    const sinDec = 0.39782 * Math.sin(L * rad), cosDec = Math.cos(Math.asin(sinDec));
+    const cosH = (Math.cos(90.833 * rad) - sinDec * Math.sin(lat * rad)) / (cosDec * Math.cos(lat * rad));
+    if (cosH > 1 || cosH < -1) return null;
+    const H = (rising ? 360 - Math.acos(cosH) / rad : Math.acos(cosH) / rad) / 15;
+    const T = H + RA - 0.06571 * t - 6.622;
+    const UT = ((T - lngHour) % 24 + 24) % 24;
+    return Date.UTC(p.y, p.m - 1, p.d) + UT * 3600e3;
+  };
+  return { rise: calc(true), set: calc(false) };
+}
+
+/** Faza księżyca: 0 = nów, 0.5 = pełnia. */
+export function moonPhase(ms) {
+  const synodic = 29.530588853;
+  const days = (ms - Date.UTC(2000, 0, 6, 18, 14)) / DAY;
+  const phase = ((days % synodic) + synodic) % synodic / synodic;
+  const names = ['nów', 'przybywa', 'pierwsza kwadra', 'przybywa', 'pełnia', 'ubywa', 'ostatnia kwadra', 'ubywa'];
+  return { phase, name: names[Math.round(phase * 8) % 8] };
+}
+
+// ---------- .ics ----------
+
+const icsTime = (ms) => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+const icsText = (s) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+
+export function icsFor(e, now = Date.now()) {
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Czy leci Znachor//PL', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    `UID:${e.id}@czyleciznachor`,
+    `DTSTAMP:${icsTime(now)}`,
+    `DTSTART:${icsTime(e.startMs)}`,
+    `DTEND:${icsTime(e.stopMs)}`,
+    `SUMMARY:${icsText(`Znachor (1981) w ${e.channel}`)}`,
+    `DESCRIPTION:${icsText('Emisja filmu „Znachor” w reżyserii Jerzego Hoffmana. Godzina według programu TV: nadawca może ją zmienić.')}`,
+    `LOCATION:${icsText(e.channel)}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT30M', `DESCRIPTION:${icsText(`Za 30 minut Znachor w ${e.channel}`)}`, 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR',
+  ];
+  return lines.join('\r\n') + '\r\n';
+}
+
+export function icsFileName(e) {
+  const p = wParts(e.startMs);
+  return `znachor-${p.y}-${pad(p.m)}-${pad(p.d)}-${pad(p.h)}${pad(p.mi)}.ics`;
+}
+
+// ---------- przeglądarka ----------
+
+export async function loadData(url) {
+  const res = await fetch(url, { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`Nie udało się wczytać danych (${res.status})`);
+  return normalize(await res.json());
+}
+
+/** Wywołuje cb(now) teraz i na początku każdej kolejnej sekundy. Zwraca funkcję zatrzymującą. */
+export function tick(cb, offset = 0) {
+  let timer;
+  const run = () => {
+    const now = Date.now() + offset;
+    cb(now);
+    timer = setTimeout(run, 1000 - (now % 1000) + 5);
+  };
+  run();
+  return () => clearTimeout(timer);
+}
+
+export function downloadIcs(e) {
+  const blob = new Blob([icsFor(e)], { type: 'text/calendar;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = icsFileName(e);
+  document.body.append(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}

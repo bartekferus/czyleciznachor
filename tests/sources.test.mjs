@@ -1,0 +1,192 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Readable } from 'node:stream';
+import { scanXmltv } from '../scripts/lib/epg.mjs';
+import { readFile } from 'node:fs/promises';
+import { parseReczne } from '../scripts/lib/reczne.mjs';
+import { mergeEmisje } from '../scripts/lib/merge.mjs';
+import { classify } from '../scripts/lib/match.mjs';
+import { channelKey, channelDisplay } from '../scripts/lib/channels.mjs';
+
+const prog = (o) => `<programme start="${o.start}" stop="${o.stop}" channel="${o.ch}">
+  <title lang="pl">${o.title}</title>${o.desc ? `<desc lang="pl">${o.desc}</desc>` : ''}
+  ${o.dir ? `<credits><director>${o.dir}</director></credits>` : ''}${o.year ? `<date>${o.year}</date>` : ''}
+  ${o.cat ? `<category lang="pl">${o.cat}</category>` : ''}
+</programme>`;
+
+const XML = `<?xml version="1.0"?><tv><channel id="NOVELA TV"><display-name>Novela TV</display-name></channel>
+${prog({ start: '20261130160000 +0100', stop: '20261130184000 +0100', ch: 'NOVELA TV', title: 'Znachor', dir: 'Jerzy Hoffman', year: '1981', desc: 'Profesor Rafał Wilczur (Jerzy Bińczycki)…' })}
+${prog({ start: '20261202190000 +0100', stop: '20261202191500 +0100', ch: 'TVP Historia', title: 'Znachor - tajemnice filmowego planu', year: '2014', cat: 'reportaż' })}
+${prog({ start: '20261203100000 +0100', stop: '20261203113000 +0100', ch: 'Kino Polska', title: 'Znachor', dir: 'Michał Waszyński', year: '1937' })}
+${prog({ start: '20261204200000 +0100', stop: '20261204220000 +0100', ch: 'Polsat', title: 'Znachor', dir: 'Michał Gazda', year: '2023' })}
+${prog({ start: '20261205200000 +0100', stop: '20261205220000 +0100', ch: 'TVN', title: 'Znachorka', year: '2019' })}
+${prog({ start: '20261206200000 +0100', stop: '20261206220000 +0100', ch: 'TVP2', title: 'Znachor &amp; spółka?', year: '' })}
+${prog({ start: '20261207200000 +0100', stop: '20261207223000 +0100', ch: 'TVP1', title: 'Znachor', year: '1982', desc: 'Antoni Kosiba…' })}
+${prog({ start: '20261208200000 +0100', stop: '20261208220000 +0100', ch: 'TVP1', title: 'Kevin sam w domu', year: '1990' })}
+</tv>`;
+
+test('XMLTV: wybiera tylko Znachora z 1981 i odkłada reportaż jako powiązany', async () => {
+  // Strumień w małych kawałkach, żeby sprawdzić sklejanie pozycji.
+  const chunks = XML.match(/[\s\S]{1,57}/g);
+  const found = await scanXmltv(Readable.from(chunks));
+  const films = found.filter((f) => f.kind === 'film');
+  const related = found.filter((f) => f.kind === 'powiazane');
+  assert.deepEqual(films.map((f) => f.channel), ['NOVELA TV', 'TVP1']);
+  assert.deepEqual(related.map((f) => f.title), ['Znachor - tajemnice filmowego planu', 'Znachor & spółka?']);
+});
+
+test('klasyfikacja: sam tytuł bez metadanych nie wystarcza', () => {
+  assert.equal(classify({ title: 'Znachor', year: '', directors: [], desc: '' }), null);
+  assert.equal(classify({ title: 'Znachor cz. 1', year: '1981' }), 'film');
+  assert.equal(classify({ title: 'Znachorka', year: '1981' }), null);
+});
+
+test('nazwy kanałów: ten sam klucz dla wariantów zapisu', () => {
+  assert.equal(channelKey('NOVELA TV'), channelKey('Novela tv'));
+  assert.equal(channelKey('PL: TVP 1 HD'), channelKey('TVP1'));
+  assert.equal(channelDisplay('NOVELA TV'), 'Novela TV');
+  assert.equal(channelDisplay('Ale Kino+'), 'Ale Kino+');
+});
+
+test('scalanie: emisja z epg.ovh i z pliku ręcznego to jedna pozycja z końcem z epg.ovh', () => {
+  const t = Date.parse('2026-12-10T16:00:00+01:00');
+  const now = Date.parse('2026-12-02T19:00:00+01:00');
+  const merged = mergeEmisje([], [
+    { source: 'epg.ovh', ok: true, items: [{ channel: 'NOVELA TV', start: t + 5 * 60e3, stop: t + 160 * 60e3 }] },
+    { source: 'reczne', ok: true, items: [{ channel: 'Novela tv', start: t }] },
+  ], now);
+  assert.equal(merged.length, 1);
+  assert.deepEqual(merged[0].sources, ['epg.ovh', 'reczne']);
+  assert.equal(merged[0].stopEstimated, false);
+  assert.equal(merged[0].channel, 'Novela TV');
+});
+
+test('scalanie: przeszłość zostaje w archiwum, odwołana przyszła emisja znika', () => {
+  const now = Date.parse('2026-12-05T12:00:00+01:00');
+  const archive = [
+    { id: 'old', channel: 'Novela TV', start: '2026-11-30T16:00:00+01:00', stop: '2026-11-30T18:40:00+01:00', sources: ['epg.ovh'], firstSeen: 'x' },
+    { id: 'gone', channel: 'TVP1', start: '2026-12-08T20:00:00+01:00', stop: '2026-12-08T22:30:00+01:00', sources: ['reczne'], firstSeen: 'x' },
+    { id: 'kept', channel: 'TVP2', start: '2026-12-09T20:00:00+01:00', stop: '2026-12-09T22:30:00+01:00', sources: ['epg.ovh'], firstSeen: 'x' },
+  ];
+  const merged = mergeEmisje(archive, [
+    { source: 'epg.ovh', ok: false, items: [] },
+    { source: 'reczne', ok: true, items: [] },
+  ], now);
+  assert.deepEqual(merged.map((m) => m.id), ['old', 'kept']);
+});
+
+test('scalanie: przy błędzie w pliku ręcznym jego wcześniejsze emisje zostają', () => {
+  const now = Date.parse('2026-12-05T12:00:00+01:00');
+  const archive = [
+    { id: 'reczna', channel: 'TVP1', start: '2026-12-24T20:00:00+01:00', stop: '2026-12-24T22:30:00+01:00', sources: ['reczne'], firstSeen: 'x' },
+  ];
+  const merged = mergeEmisje(archive, [
+    { source: 'epg.ovh', ok: true, items: [] },
+    { source: 'reczne', ok: false, items: [] },
+  ], now);
+  assert.deepEqual(merged.map((m) => m.id), ['reczna']);
+});
+
+test('nazwy kanałów: skróty i stare nazwy znanych stacji dają ten sam klucz', () => {
+  assert.equal(channelKey('Stopklatka TV'), channelKey('Stopklatka'));
+  assert.equal(channelKey('Novela'), channelKey('NOVELA TV HD'));
+  assert.equal(channelKey('Polsat Cafe'), channelKey('Polsat Café'));
+  assert.equal(channelKey('TVN Fabula'), channelKey('TVN Fabuła'));
+  assert.equal(channelKey('WP TV'), channelKey('WP'));
+  assert.notEqual(channelKey('TVP1'), channelKey('TVP Polonia'));
+  assert.notEqual(channelKey('Polsat'), channelKey('Polsat 2'));
+  assert.equal(channelDisplay('Novela'), 'Novela TV');
+  assert.equal(channelDisplay('Stopklatka TV'), 'Stopklatka');
+});
+
+test('scalanie: ten sam wiersz dwa razy w pliku ręcznym daje jedną emisję', () => {
+  const now = Date.parse('2026-12-03T12:00:00+01:00');
+  const { items, errors } = parseReczne('2026-12-10 16:00 | Novela TV\n10.12.2026 16:00 | NOVELA TV\n2026-12-10 16:00 | Novela', now);
+  assert.deepEqual(errors, []);
+  assert.equal(items.length, 3);
+  const merged = mergeEmisje([], [{ source: 'epg.ovh', ok: true, items: [] }, { source: 'reczne', ok: true, items }], now);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].channel, 'Novela TV');
+});
+
+test('scalanie: ręczna godzina różna od epg.ovh to wciąż jedna emisja, z godziną z epg.ovh', () => {
+  const now = Date.parse('2026-12-03T12:00:00+01:00');
+  const t = Date.parse('2026-12-10T16:00:00+01:00');
+  const merged = mergeEmisje([], [
+    { source: 'epg.ovh', ok: true, items: [{ channel: 'Novela TV', start: t + 60 * 60e3, stop: t + 215 * 60e3 }] },
+    { source: 'reczne', ok: true, items: [{ channel: 'Novela TV', start: t }] },
+  ], now);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].start, '2026-12-10T17:00:00+01:00');
+  assert.deepEqual(merged[0].sources, ['epg.ovh', 'reczne']);
+});
+
+test('scalanie: jednego dnia kilka emisji zostaje osobno (inne kanały i nocna powtórka)', () => {
+  const now = Date.parse('2026-12-03T12:00:00+01:00');
+  const { items } = parseReczne([
+    '2026-12-24 12:00 | TVP1',
+    '2026-12-24 20:00 | TVP Polonia',
+    '2026-12-24 20:00 | Novela TV',
+    '2026-12-24 23:30 | Novela TV',
+  ].join('\n'), now);
+  const merged = mergeEmisje([], [{ source: 'epg.ovh', ok: true, items: [] }, { source: 'reczne', ok: true, items }], now);
+  assert.deepEqual(merged.map((m) => `${m.start.slice(11, 16)} ${m.channel}`),
+    ['12:00 TVP1', '20:00 TVP Polonia', '20:00 Novela TV', '23:30 Novela TV']);
+  assert.equal(new Set(merged.map((m) => m.id)).size, 4);
+});
+
+test('scalanie: podwójna pozycja w archiwum zostaje jedna', () => {
+  const now = Date.parse('2026-12-05T12:00:00+01:00');
+  const archive = [
+    { id: 'a', channel: 'Novela TV', start: '2026-11-30T16:00:00+01:00', stop: '2026-11-30T18:40:00+01:00', sources: ['epg.ovh'], firstSeen: 'x' },
+    { id: 'b', channel: 'Novela', start: '2026-11-30T16:05:00+01:00', stop: '2026-11-30T18:35:00+01:00', sources: ['reczne'], firstSeen: 'x' },
+  ];
+  const merged = mergeEmisje(archive, [{ source: 'epg.ovh', ok: false, items: [] }, { source: 'reczne', ok: true, items: [] }], now);
+  assert.deepEqual(merged.map((m) => m.id), ['a']);
+});
+
+const NOW = Date.parse('2026-12-03T12:00:00+01:00');
+const iso = (ms) => new Date(ms).toISOString();
+
+test('plik ręczny: oba zapisy daty, koniec opcjonalny, komentarze pomijane', () => {
+  const { items, errors } = parseReczne(`# komentarz
+
+2026-12-24 20:00 | TVP1
+  24.12.2026 20.00|Novela TV|22:30
+2026-03-29 20:00 | TVP2
+`, NOW);
+  assert.deepEqual(errors, []);
+  assert.equal(items.length, 3);
+  assert.equal(iso(items[0].start), '2026-12-24T19:00:00.000Z');
+  assert.equal(items[0].stop, undefined);
+  assert.equal(items[1].channel, 'Novela TV');
+  assert.equal(iso(items[1].stop), '2026-12-24T21:30:00.000Z');
+  assert.equal(iso(items[2].start), '2026-03-29T18:00:00.000Z', 'czas letni od 29 marca');
+});
+
+test('plik ręczny: koniec po północy to następny dzień', () => {
+  const { items, errors } = parseReczne('2026-12-31 23:00 | Polsat | 01:30', NOW);
+  assert.deepEqual(errors, []);
+  assert.equal(iso(items[0].stop), '2027-01-01T00:30:00.000Z');
+});
+
+test('plik ręczny: błędy podają numer wiersza i nie przepuszczają złych dat', () => {
+  const { items, errors } = parseReczne(`2026-12-24 20:00 | TVP1
+2026-02-30 20:00 | TVP1
+24/12/2026 20:00 | TVP1
+2026-12-24 20:00
+2026-12-24 20:00 |
+2062-12-24 20:00 | TVP1
+2026-12-24 20:00 | TVP1 | 20:30
+2026-12-24 20:00 | TVP1 | 22`, NOW);
+  assert.equal(items.length, 1);
+  assert.equal(errors.length, 7);
+  assert.match(errors[0], /^wiersz 2: /);
+  assert.match(errors[4], /^wiersz 6: .*literówka/);
+});
+
+test('plik emisje-reczne.txt w repozytorium nie ma błędów', async () => {
+  const text = await readFile(new URL('../emisje-reczne.txt', import.meta.url), 'utf8');
+  const { errors } = parseReczne(text);
+  assert.deepEqual(errors, [], `Popraw emisje-reczne.txt:\n${errors.join('\n')}`);
+});

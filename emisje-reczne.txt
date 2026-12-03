@@ -1,0 +1,19 @@
+# Emisje „Znachora” (1981) dopisane ręcznie.
+#
+# Dopisuj tu emisję, którą widać już w programie nadawcy, a której strona jeszcze nie pokazuje
+# (epg.ovh zna program tylko ok. 5 dni naprzód). Gdy epg.ovh ją znajdzie, obie pozycje połączą się w jedną,
+# z godziną z epg.ovh, nawet jeśli różni się o godzinę. Wiersz wpisany dwa razy też da jedną emisję.
+# Kilka emisji jednego dnia (inne kanały albo nocna powtórka) wpisz w osobnych wierszach.
+#
+# Jeden wiersz to jedna emisja, czas polski:
+#   data godzina | kanał
+#   data godzina | kanał | godzina końca
+#
+# Przykłady (znak # na początku wyłącza wiersz):
+#   2026-12-24 20:00 | TVP1
+#   24.12.2026 20:00 | TVP1 | 22:30
+#
+# Bez godziny końca strona przyjmie ok. 2,5 godziny. Kanał pisz tak jak nadawca, np. Novela TV, TVP1, Polsat.
+# Odwołana emisja: usuń jej wiersz. Wiersz po emisji możesz zostawić albo usunąć, emisja zostaje w archiwum.
+# Błąd w pliku zatrzyma publikację i GitHub przyśle maila; strona do tego czasu zostaje w poprzedniej wersji.
+

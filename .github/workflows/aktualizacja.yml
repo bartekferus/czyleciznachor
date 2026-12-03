@@ -1,0 +1,69 @@
+# Co 3 godziny: pobiera program TV, zapisuje nowe emisje „Znachora” i publikuje stronę na GitHub Pages.
+# Wymaga w repozytorium: Settings → Pages → Source: GitHub Actions.
+
+name: Aktualizacja emisji
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'   # UTC, w 17. minucie co trzeciej godziny
+  workflow_dispatch:          # ręczne uruchomienie z zakładki Actions
+  push:
+    branches: [main]
+    paths: ['site/**', 'scripts/**', 'emisje-reczne.txt', '.github/workflows/aktualizacja.yml']
+
+permissions:
+  contents: write   # zapis archiwum emisji (site/data/emisje.json)
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  aktualizacja:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Testy
+        run: npm test
+
+      - name: Pobranie programu TV
+        # Gdy epg.ovh nie odpowiada, skrypt kończy się błędem, ale strona i tak wychodzi
+        # ze starymi danymi, a ona sama pokaże, że mogą być nieaktualne.
+        # Błąd w emisje-reczne.txt zatrzymuje wcześniej krok „Testy”.
+        continue-on-error: true
+        run: npm run update
+
+      - name: Zapis archiwum emisji
+        run: |
+          if node scripts/data-changed.mjs; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add site/data/emisje.json
+            git commit -m "Emisje: aktualizacja $(date -u +'%Y-%m-%d %H:%M') UTC"
+            git push
+          else
+            echo "Bez zmian w emisjach, nie zapisuję."
+          fi
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  publikacja:
+    needs: aktualizacja
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

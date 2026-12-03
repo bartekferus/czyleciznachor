@@ -1,0 +1,14 @@
+{
+  "name": "czyleciznachor",
+  "private": true,
+  "description": "Czy leci Znachor? Onepager z emisjami filmu „Znachor” (1981) w polskiej telewizji.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "update": "node scripts/update-emisje.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "serve": "node scripts/serve.mjs"
+  }
+}

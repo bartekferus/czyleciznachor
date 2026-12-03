@@ -1,0 +1,83 @@
+// Strumieniowe czytanie XMLTV (epg.ovh) i wybór pozycji o „Znachorze”.
+
+import { parseXmltvTime } from './time.mjs';
+import { classify } from './match.mjs';
+
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+
+export function decodeXml(s = '') {
+  return s.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (m, e) => {
+    if (e[0] === '#') {
+      const code = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : m;
+    }
+    return ENTITIES[e.toLowerCase()] ?? m;
+  });
+}
+
+const tag = (chunk, name) => {
+  const m = new RegExp(`<${name}\\b[^>]*>([\\s\\S]*?)</${name}>`, 'i').exec(chunk);
+  return m ? decodeXml(m[1]).trim() : '';
+};
+const tags = (chunk, name) =>
+  [...chunk.matchAll(new RegExp(`<${name}\\b[^>]*>([\\s\\S]*?)</${name}>`, 'gi'))].map((m) => decodeXml(m[1]).trim());
+const attr = (open, name) => {
+  const m = new RegExp(`\\b${name}="([^"]*)"`).exec(open);
+  return m ? decodeXml(m[1]) : '';
+};
+
+/** Jedna pozycja <programme>…</programme> → obiekt albo null, gdy to nie Znachor. */
+export function parseProgramme(chunk) {
+  const open = /<programme\b[^>]*>/i.exec(chunk);
+  if (!open) return null;
+  const title = tag(chunk, 'title');
+  if (!/^\s*znachor/i.test(title)) return null;
+  const item = {
+    title,
+    channel: attr(open[0], 'channel'),
+    start: parseXmltvTime(attr(open[0], 'start')),
+    stop: parseXmltvTime(attr(open[0], 'stop')),
+    desc: tag(chunk, 'desc'),
+    year: tag(chunk, 'date').slice(0, 4),
+    category: tags(chunk, 'category').join(', '),
+    directors: tags(chunk, 'director'),
+  };
+  if (!Number.isFinite(item.start)) return null;
+  item.kind = classify(item);
+  return item.kind ? item : null;
+}
+
+/** Przechodzi strumieniowo przez cały plik XMLTV; zwraca znalezione pozycje. */
+export async function scanXmltv(readable) {
+  const found = [];
+  let buf = '';
+  const decoder = new TextDecoder('utf-8');
+  for await (const part of readable) {
+    buf += typeof part === 'string' ? part : decoder.decode(part, { stream: true });
+    let end;
+    while ((end = buf.indexOf('</programme>')) !== -1) {
+      const startIdx = buf.lastIndexOf('<programme', end);
+      const chunk = buf.slice(startIdx === -1 ? 0 : startIdx, end + 12);
+      buf = buf.slice(end + 12);
+      // Szybki filtr: większość pozycji nie dotyczy Znachora.
+      if (/<title[^>]*>\s*znachor/i.test(chunk)) {
+        const item = parseProgramme(chunk);
+        if (item) found.push(item);
+      }
+    }
+    if (buf.length > 4_000_000) buf = buf.slice(-200_000);
+  }
+  return found;
+}
+
+export async function fetchEpg(url, { timeoutMs = 240_000 } = {}) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, headers: { 'user-agent': 'czyleciznachor (+https://github.com)' } });
+    if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+    return await scanXmltv(res.body);
+  } finally {
+    clearTimeout(timer);
+  }
+}
