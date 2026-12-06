@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-03T14:06:00+01:00",
+  "generatedAt": "2026-12-06T16:36:00+01:00",
   "sources": {
     "epg.ovh": {
       "ok": true,
-      "checkedAt": "2026-12-03T14:06:00+01:00",
+      "checkedAt": "2026-12-06T16:36:00+01:00",
       "url": "https://epg.ovh/",
-      "found": 1
+      "found": 2
     }
   },
   "emisje": [
@@ -20,20 +20,54 @@
         "epg.ovh"
       ],
       "firstSeen": "2026-12-02T19:11:00+01:00",
-      "lastSeen": "2026-12-03T14:06:00+01:00"
+      "lastSeen": "2026-12-06T16:36:00+01:00"
     },
     {
       "id": "novelatv-20261210T1600",
       "channel": "Novela TV",
       "start": "2026-12-10T16:00:00+01:00",
-      "stop": "2026-12-10T18:40:00+01:00",
+      "stop": "2026-12-10T18:45:00+01:00",
       "stopEstimated": false,
       "sources": [
+        "epg.ovh",
         "reczne"
       ],
       "firstSeen": "2026-12-03T14:06:00+01:00",
-      "lastSeen": "2026-12-03T14:06:00+01:00"
+      "lastSeen": "2026-12-06T16:36:00+01:00"
+    },
+    {
+      "id": "novelatv-20261218T1600",
+      "channel": "Novela TV",
+      "start": "2026-12-18T16:00:00+01:00",
+      "stop": "2026-12-18T18:30:00+01:00",
+      "stopEstimated": true,
+      "sources": [
+        "reczne"
+      ],
+      "firstSeen": "2026-12-06T16:36:00+01:00",
+      "lastSeen": "2026-12-06T16:36:00+01:00"
+    },
+    {
+      "id": "filmboxplusone-20261219T1730",
+      "channel": "FilmBox+ One",
+      "start": "2026-12-19T17:30:00+01:00",
+      "stop": "2026-12-19T20:00:00+01:00",
+      "stopEstimated": true,
+      "sources": [
+        "reczne"
+      ],
+      "firstSeen": "2026-12-06T16:36:00+01:00",
+      "lastSeen": "2026-12-06T16:36:00+01:00"
     }
   ],
-  "powiazane": []
+  "powiazane": [
+    {
+      "title": "Znachor",
+      "channel": "Polsat Film",
+      "start": "2026-12-10T23:00:00+01:00",
+      "stop": "2026-12-11T01:55:00+01:00",
+      "category": "dramat obyczajowy",
+      "year": "2023"
+    }
+  ]
 }
