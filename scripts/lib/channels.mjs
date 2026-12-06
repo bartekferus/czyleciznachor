@@ -10,7 +10,8 @@ const KNOWN = {
   ZOOMTV: 'Zoom TV', NOVELATV: 'Novela TV', STOPKLATKA: 'Stopklatka', STOPKLATKATV: 'Stopklatka',
   KINOPOLSKA: 'Kino Polska', ALEKINO: 'Ale Kino+', METROTV: 'Metro', WP: 'WP', WPTV: 'WP', TTV: 'TTV',
   NOWATV: 'Nowa TV', FOKUSTV: 'Fokus TV', SUPERPOLSAT: 'Super Polsat', TVREPUBLIKA: 'TV Republika', REPUBLIKA: 'TV Republika',
-  FILMBOX: 'FilmBox', FILMBOXPREMIUM: 'FilmBox Premium', CANAL: 'Canal+', CANALPLUS: 'Canal+',
+  FILMBOX: 'FilmBox', FILMBOXPREMIUM: 'FilmBox Premium', FILMBOXPLUSONE: 'FilmBox+ One', FILMBOXONE: 'FilmBox+ One',
+  CANAL: 'Canal+', CANALPLUS: 'Canal+',
   // Skrócone zapisy, które ktoś może wpisać w emisje-reczne.txt.
   NOVELA: 'Novela TV', ZOOM: 'Zoom TV', FOKUS: 'Fokus TV', PULS: 'TV Puls', METRO: 'Metro', REPUBLIKA: 'TV Republika',
 };
