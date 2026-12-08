@@ -29,6 +29,20 @@
   <link rel="stylesheet" href="shared/fonts.css">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
+  <!-- Licznik odwiedzin GoatCounter: bez ciasteczek i bez zapisywania adresów IP. Ładuje się tylko na czyleciznachor.pl,
+       więc podgląd lokalny i narzędzia z warsztat/ nic nie liczą. Wersja przypięta: przeglądarka odrzuci podmieniony plik.
+       Kliknięcia wysyła track() w app.js. -->
+  <script>
+    if (location.hostname === 'czyleciznachor.pl') {
+      const s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://gc.zgo.at/count.v5.js';
+      s.crossOrigin = 'anonymous';
+      s.integrity = 'sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ';
+      s.dataset.goatcounter = 'https://czyleciznachor.goatcounter.com/count';
+      document.head.append(s);
+    }
+  </script>
 </head>
 <body>
   <a class="skip" href="#dzis">Przejdź do odpowiedzi</a>
@@ -156,9 +170,9 @@
         <h2 class="colophon__title">Stopka</h2>
         <p><strong>Strona nieoficjalna, niekomercyjna, wyłącznie informacyjna.</strong> Nie jest powiązana z żadnym nadawcą, z Filmwebem, IMDb ani Letterboxd.</p>
         <p>„Znachor” (prod. 1981, premiera 12 kwietnia 1982), reż. Jerzy Hoffman, scenariusz Jacek Fuksiewicz i Jerzy Hoffman, produkcja Zespół Filmowy „Zodiak”, na podstawie powieści Tadeusza Dołęgi-Mostowicza. Wszelkie prawa do filmu, kadrów, zdjęć i pozostałych materiałów należą do ich właścicieli. Ilustracja: autor strony, na podstawie kadru z filmu.</p>
-        <p>Program TV pochodzi z serwisu <a href="https://epg.ovh/" rel="noopener">epg.ovh</a>. Emisje zapowiedziane z większym wyprzedzeniem są dopisywane ręcznie na podstawie programu nadawcy. Nadawca może zmienić godzinę emisji, więc przed seansem sprawdź jego program. Nazwy stacji należą do nadawców.</p>
+        <p>Program TV pochodzi z serwisu <a href="https://epg.ovh/" rel="noopener" data-goatcounter-click="stopka-epg" data-goatcounter-title="Stopka: epg.ovh">epg.ovh</a>. Emisje zapowiedziane z większym wyprzedzeniem są dopisywane ręcznie na podstawie programu nadawcy. Nadawca może zmienić godzinę emisji, więc przed seansem sprawdź jego program. Nazwy stacji należą do nadawców.</p>
         <p data-updated>Ostatnia aktualizacja programu TV: —</p>
-        <p>Bez ciasteczek i bez analityki.</p>
+        <p>Bez ciasteczek. Odwiedziny liczy anonimowo <a href="https://www.goatcounter.com/help/privacy" rel="noopener" data-goatcounter-click="stopka-goatcounter" data-goatcounter-title="Stopka: GoatCounter">GoatCounter</a>, bez zapisywania adresów IP.</p>
         <p>© 2026 czyleciznachor.pl</p>
       </footer>
     </article>

@@ -16,6 +16,10 @@ const el = (tag, attrs = {}, ...kids) => {
 };
 const svg = (markup) => { const t = document.createElement('template'); t.innerHTML = markup.trim(); return t.content.firstChild; };
 
+/** Kliknięcie do licznika GoatCounter (index.html ładuje go tylko na czyleciznachor.pl). Bez licznika, np. lokalnie
+ *  albo z blokerem, nic nie robi. GoatCounter liczy osoby, nie kliknięcia: kilka kliknięć jednej osoby w ciągu 8 godzin to jedno. */
+const track = (path, title) => window.goatcounter?.count?.({ path, title, event: true });
+
 const ICO_CAL = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16v13H4zM4 10h16M8.5 4v4M15.5 4v4M12 12.5v5M9.5 15h5"/></svg>';
 const ICO_OUT = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>';
 // Odręczne kółko długopisem: niedomknięta pętla, jak przy zakreślaniu w kalendarzu.
@@ -139,7 +143,7 @@ function renderAnswer(st) {
 
   const icsTarget = st.next;
   ui.icsMain.hidden = !icsTarget;
-  ui.icsMain.onclick = icsTarget ? () => C.downloadIcs(icsTarget) : null;
+  ui.icsMain.onclick = icsTarget ? () => { track('kalendarz-glowny', 'Dodaj do kalendarza: główny przycisk'); C.downloadIcs(icsTarget); } : null;
   if (icsTarget) ui.icsMain.setAttribute('aria-label', `Dodaj do kalendarza: ${C.longDate(icsTarget.startMs)}, ${C.hhmm(icsTarget.startMs)}, ${icsTarget.channel}`);
 
   // „Daj znać znajomym!” tylko w dniu emisji. Grafika rysuje się od razu w tle: menu udostępniania
@@ -211,7 +215,8 @@ function renderLeaves(st) {
       ),
       el('span', { class: 'leaf__side' },
         el('span', { class: 'leaf__rel' }, isLive ? 'teraz!' : nb(C.relDay(e.startMs, st.now))),
-        isLive ? null : el('button', { type: 'button', class: 'leaf__ics', 'aria-label': `Dodaj do kalendarza: ${label}`, onclick: () => C.downloadIcs(e), html: ICO_CAL }),
+        isLive ? null : el('button', { type: 'button', class: 'leaf__ics', 'aria-label': `Dodaj do kalendarza: ${label}`, html: ICO_CAL,
+          onclick: () => { track('kalendarz-lista', 'Dodaj do kalendarza: lista kolejnych emisji'); C.downloadIcs(e); } }),
       ),
     );
   }));
@@ -262,8 +267,9 @@ function renderUpdated(norm) {
 // ---------- odwrocie ----------
 function setupBack() {
   ui.rate.replaceChildren(...C.LINKS.map((l) =>
-    el('li', {}, el('a', { href: l.url, rel: 'noopener', target: '_blank' }, l.name, el('span', { class: 'sr-only' }, '(otwiera się w nowej karcie)'), svg(ICO_OUT)))));
+    el('li', {}, el('a', { href: l.url, rel: 'noopener', target: '_blank', onclick: () => track(`ocena-${l.id}`, `Oceń film: ${l.name}`) }, l.name, el('span', { class: 'sr-only' }, '(otwiera się w nowej karcie)'), svg(ICO_OUT)))));
   const flip = (on) => {
+    track(on ? 'odwroc' : 'wroc-z-odwrotu', on ? 'Odwróć i oceń film' : 'Wróć na dzisiejszą kartkę');
     ui.sheet.classList.toggle('is-flipped', on);
     ui.flip.setAttribute('aria-expanded', String(on));
     ui.today.inert = on;
@@ -279,6 +285,12 @@ function setupBack() {
 // ---------- udostępnianie ----------
 // Po pobraniu obrazka: pole z zaznaczeniem zamiast strzałki z pudełka.
 const ICO_DONE = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 4.5h15v15h-15zM8.3 12.4l2.7 2.7 4.8-5.6"/></svg>';
+
+const SHARE_EVENTS = {
+  shared: ['daj-znac-udostepnione', 'Daj znać znajomym: udostępnione'],
+  downloaded: ['daj-znac-pobrane', 'Daj znać znajomym: obrazek pobrany'],
+  cancelled: ['daj-znac-anulowane', 'Daj znać znajomym: anulowane'],
+};
 
 function setupShare() {
   const LABEL = ui.shareLabel.textContent;
@@ -302,8 +314,11 @@ function setupShare() {
     ui.share.setAttribute('aria-busy', 'true');
     try {
       const result = await S.shareStory(C.computeState(data, nowMs()));
+      const [path, title] = SHARE_EVENTS[result] ?? [];
+      if (path) track(path, title);
       if (result === 'downloaded') say('Obrazek pobrany', true);
     } catch (err) {
+      track('daj-znac-blad', 'Daj znać znajomym: błąd');
       console.error(err);
       say('Nie wyszło, spróbuj jeszcze raz');
     } finally {
@@ -318,6 +333,7 @@ function setupTear() {
   ui.tear.addEventListener('click', () => {
     const st = C.computeState(data, nowMs());
     if (!st.next || $('.tear-layer')) return;
+    track('nastepna-emisja', 'Przejdź do następnej emisji');
     const from = C.dayIndex(st.now), to = C.dayIndex(st.next.startMs);
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const layer = el('div', { class: 'tear-layer' });
@@ -361,10 +377,12 @@ function buildTargetPage(e, st) {
       el('p', { class: 'answer__detail' }, nb(cap(C.longDate(e.startMs))), el('br'), penSpan(`${C.hhmm(e.startMs)}, ${e.channel}`, 'Znachor!')),
       also ? el('p', { class: 'answer__also' }, also.replace(/^(Dziś|Jutro) także/, 'Tego dnia także')) : null),
     el('div', { class: 'actions' },
-      el('button', { type: 'button', class: 'btn', onclick: () => C.downloadIcs(e) }, svg(ICO_CAL), el('span', {}, 'Dodaj do kalendarza')),
+      el('button', { type: 'button', class: 'btn', onclick: () => { track('kalendarz-kartka', 'Dodaj do kalendarza: kartka następnej emisji'); C.downloadIcs(e); } },
+        svg(ICO_CAL), el('span', {}, 'Dodaj do kalendarza')),
       back),
   );
   back.addEventListener('click', () => {
+    track('wroc-z-kartki', 'Wróć do dzisiejszej kartki');
     page.closest('.tear-layer')?.remove();
     ui.today.inert = false;
     ui.tear.hidden = false;
