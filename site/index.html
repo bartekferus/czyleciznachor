@@ -141,7 +141,7 @@
       <button type="button" class="peek" data-tear hidden>
         <span class="peek__num" data-peek-num aria-hidden="true"></span>
         <span class="peek__body">
-          <span class="peek__cta">Przejdź do następnej emisji<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span>
+          <span class="peek__cta">Przejdź do następnej <span class="peek__last">emisji<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span></span>
           <span class="peek__date" data-peek-date></span>
         </span>
       </button>
@@ -166,10 +166,10 @@
         <ul data-related-list></ul>
       </section>
 
-      <!-- Pytania tak, jak ludzie wpisują je w wyszukiwarkę. Odpowiedzi z danych (core.js: faq): wpisuje je prerender, potem app.js.
-           W środku tylko <h3> i <p>: zagnieżdżony <div> zmyliłby podmianę w prerenderze. -->
+      <!-- Pytania tak, jak ludzie wpisują je w wyszukiwarkę, odpowiedzi zwinięte w <details>. Treść z danych (core.js: faq):
+           wpisuje ją prerender, potem app.js. W środku bez <div>: zagnieżdżony <div> zmyliłby podmianę w prerenderze. -->
       <section class="faq" aria-labelledby="h-pytania">
-        <h2 id="h-pytania">Pytania</h2>
+        <h2 id="h-pytania">Pytania i odpowiedzi</h2>
         <div data-faq></div>
       </section>
 

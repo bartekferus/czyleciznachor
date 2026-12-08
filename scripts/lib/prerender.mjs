@@ -159,8 +159,8 @@ export function prerender(html, rawData, now = Date.now()) {
     out = setInner(out, 'data-stubs-empty', esc(nb(`W ostatnich 30 dniach nie leciał. Ostatnio: ${fullDate(st.last.startMs)}, ${st.last.channel}.`)));
   }
 
-  out = setInner(out, 'data-faq', questions.map(({ q, a }) =>
-    `<h3>${esc(q)}</h3><p>${esc(C.tie(a))}</p>`).join(''));
+  out = setInner(out, 'data-faq', questions.map(({ id, q, a }) =>
+    `<details class="faq__item" data-id="${id}"><summary><h3>${esc(q)}</h3>${C.ICO_FAQ}</summary><p>${esc(C.tie(a))}</p></details>`).join(''));
 
   const updated = C.updatedSentence(norm);
   if (updated) out = setInner(out, 'data-updated', esc(updated));

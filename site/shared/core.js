@@ -191,6 +191,9 @@ const dayMonth = (ms, year) => { const p = wParts(ms); return `${p.d} ${MONTHS_G
 /** „piątek, 18 grudnia, 16:00, Novela TV” */
 const listItem = (e, year) => `${WEEKDAYS[wParts(e.startMs).wd]}, ${dayMonth(e.startMs, year)}, ${hhmm(e.startMs)}, ${e.channel}`;
 
+/** Strzałka przy zwiniętym pytaniu (obraca się po rozwinięciu). */
+export const ICO_FAQ = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg>';
+
 /** Twarde spacje: liczba ani jednoliterowe „o”, „w”, „z”, „i” nie zostają same na końcu wiersza. */
 export const tie = (s) => s.replace(/(?<=^|[\s(])([aiouwzAIOUWZ]) /g, '$1\u00a0').replace(/(\d) /g, '$1\u00a0');
 
@@ -225,7 +228,8 @@ export function occasion(now) {
 }
 
 /**
- * Pytania z odpowiedziami pod listami emisji: [{ q, a }], zwykły tekst.
+ * Pytania z odpowiedziami pod listami emisji: [{ id, q, a }], zwykły tekst. `id` jest stałe (licznik kliknięć,
+ * otwarte pytanie zostaje otwarte po odświeżeniu treści), a treść pytania o święta zmienia się co rok.
  * live: true tylko w przeglądarce, gdzie zegar jest aktualny („Leci teraz…”).
  */
 export function faq(st, norm, { live = false } = {}) {
@@ -252,7 +256,7 @@ export function faq(st, norm, { live = false } = {}) {
       (st.last ? ` Ostatnio leciał ${onDate(st.last.startMs)} ${wParts(st.last.startMs).y}, na kanale ${st.last.channel}.` : '') +
       ' Program znamy na kilka dni naprzód, więc nowa emisja pojawi się tu, gdy tylko trafi do programu.';
   }
-  out.push({ q: 'Kiedy leci „Znachor” w telewizji?', a });
+  out.push({ id: 'kiedy', q: 'Kiedy leci „Znachor” w telewizji?', a });
 
   // 2. Przed świętami: Wielkanoc, Wszystkich Świętych, Boże Narodzenie.
   const o = occasion(st.now);
@@ -260,6 +264,7 @@ export function faq(st, norm, { live = false } = {}) {
     const during = norm.emisje.filter((e) => dayIndex(e.startMs) >= o.from && dayIndex(e.startMs) <= o.to);
     const later = ' Nowe emisje pojawiają się tu, gdy tylko trafią do programu TV.';
     out.push({
+      id: 'swieta',
       q: o.q,
       a: during.length
         ? `Emisje ${o.from === o.to ? '' : 'w dniach '}${o.label}: ${during.map((e) => listItem(e, year)).join('; ')}.` +
@@ -271,6 +276,7 @@ export function faq(st, norm, { live = false } = {}) {
   // 3. Który „Znachor”? Część szukających ma na myśli wersję z 2023 roku.
   const remake = st.related.find((r) => /^znachor\b/i.test(r.title) && String(r.year) === '2023');
   out.push({
+    id: 'ktory',
     q: 'Który to „Znachor”?',
     a: 'Film Jerzego Hoffmana z 1981 roku według powieści Tadeusza Dołęgi-Mostowicza, z Jerzym Bińczyckim w roli profesora Wilczura ' +
       'i Anną Dymną jako Marysią. Nowsza ekranizacja z 2023 roku (reż. Michał Gazda) to osobny film i strona nie liczy jej emisji.' +

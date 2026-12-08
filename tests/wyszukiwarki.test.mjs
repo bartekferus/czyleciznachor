@@ -20,7 +20,7 @@ const raw = {
 };
 const plain = (s) => s.replace(/ /g, ' ').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 const titleOf = (out) => /<title>([^<]*)<\/title>/.exec(out)[1];
-const faqOf = (out) => [...out.matchAll(/<h3>([^<]*)<\/h3><p>([^<]*)<\/p>/g)].map((m) => ({ q: plain(m[1]), a: plain(m[2]) }));
+const faqOf = (out) => [...out.matchAll(/<summary><h3>([^<]*)<\/h3>[\s\S]*?<\/summary><p>([^<]*)<\/p>/g)].map((m) => ({ q: plain(m[1]), a: plain(m[2]) }));
 const ldOf = (out) => JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(out)[1]);
 
 test('tytuł: „Kiedy leci Znachor w TV?” z najbliższą emisją albo bez niej', () => {
@@ -43,6 +43,8 @@ test('pytania przed świętami: kiedy leci i co wiadomo o Bożym Narodzeniu', ()
     'Potem: czwartek, 24 grudnia, 20:00, TVP1; czwartek, 24 grudnia, 21:00, TVP Polonia.');
   assert.equal(xmas.a, 'Emisje w dniach 24–26 grudnia 2026: czwartek, 24 grudnia, 20:00, TVP1; czwartek, 24 grudnia, 21:00, TVP Polonia. ' +
     'Lista może się jeszcze wydłużyć. Nowe emisje pojawiają się tu, gdy tylko trafią do programu TV.');
+  // Odpowiedzi zwinięte, ale w HTML: wyszukiwarka je czyta.
+  assert.deepEqual([...out.matchAll(/<details class="faq__item" data-id="([a-z]+)">/g)].map((m) => m[1]), ['kiedy', 'swieta', 'ktory']);
   assert.match(out, /Najbliżej w\u00a0czwartek, 10\u00a0grudnia 2026, o\u00a016:00/, 'jednoliterowe słowa i liczby nie zostają same na końcu wiersza');
   assert.match(which.a, /^Film Jerzego Hoffmana z 1981 roku/);
   assert.doesNotMatch(which.a, /Też bywa/);

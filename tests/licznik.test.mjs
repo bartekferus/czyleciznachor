@@ -26,6 +26,7 @@ test('kliknięcia: każda funkcja strony ma swoje zdarzenie', () => {
     'daj-znac-anulowane', 'daj-znac-blad', 'odwroc', 'wroc-z-odwrotu', 'nastepna-emisja', 'wroc-z-kartki'];
   for (const n of inApp) assert.ok(app.includes(`'${n}'`), `brak zdarzenia ${n} w app.js`);
   assert.ok(app.includes('track(`ocena-${l.id}`'), 'brak zdarzeń ocena-* przy linkach do ocen');
+  assert.ok(app.includes('track(`pytanie-${id}`'), 'brak zdarzeń pytanie-* przy rozwijaniu pytań');
   for (const n of ['stopka-epg', 'stopka-goatcounter']) assert.ok(html.includes(`data-goatcounter-click="${n}"`), `brak ${n} w stopce`);
 });
 

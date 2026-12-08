@@ -263,8 +263,21 @@ function renderRelated(st) {
       el('b', {}, `${C.hhmm(r.startMs)}, ${r.channel}: `), `${r.title}${r.category ? ` (${r.category}${r.year ? `, ${r.year}` : ''})` : ''}`)));
 }
 
+// Odpowiedzi zwinięte; HTML z prerendera ma te same <details>, więc działają też bez JavaScriptu.
+// Treść przebudowuje się tylko po zmianie, a otwarte pytanie zostaje otwarte.
+let faqKey = '';
 function renderFaq(st, norm) {
-  ui.faq.replaceChildren(...C.faq(st, norm, { live: true }).flatMap(({ q, a }) => [el('h3', {}, q), el('p', {}, C.tie(a))]));
+  const items = C.faq(st, norm, { live: true });
+  const key = JSON.stringify(items);
+  if (key === faqKey) return;
+  faqKey = key;
+  const open = new Set([...ui.faq.querySelectorAll('details[open]')].map((d) => d.dataset.id));
+  ui.faq.replaceChildren(...items.map(({ id, q, a }) => {
+    const item = el('details', { class: 'faq__item', 'data-id': id, open: open.has(id) },
+      el('summary', { onclick: () => { if (!item.open) track(`pytanie-${id}`, `Pytanie: ${q}`); } }, el('h3', {}, q), svg(C.ICO_FAQ)),
+      el('p', {}, C.tie(a)));
+    return item;
+  }));
 }
 
 function renderUpdated(norm) {
