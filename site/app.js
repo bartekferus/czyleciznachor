@@ -255,8 +255,12 @@ function renderStubs(st, norm) {
 
 function renderRelated(st) {
   ui.related.hidden = !st.related.length;
+  // Jak w odpowiedzi na górze: data, obok drobniej „pojutrze”, niżej godzina, kanał i tytuł.
   ui.relatedList.replaceChildren(...st.related.map((r) =>
-    el('li', {}, el('b', {}, `${cap(C.relDay(r.startMs, st.now))}, ${C.hhmm(r.startMs)}, ${r.channel}: `), `${r.title}${r.category ? ` (${r.category}${r.year ? `, ${r.year}` : ''})` : ''}`)));
+    el('li', {},
+      el('span', { class: 'related__when' }, el('b', {}, cap(C.longDate(r.startMs))), ' ',
+        el('span', { class: 'related__rel' }, r.startMs <= st.now ? 'teraz' : nb(C.relDay(r.startMs, st.now)))),
+      el('b', {}, `${C.hhmm(r.startMs)}, ${r.channel}: `), `${r.title}${r.category ? ` (${r.category}${r.year ? `, ${r.year}` : ''})` : ''}`)));
 }
 
 function renderUpdated(norm) {
