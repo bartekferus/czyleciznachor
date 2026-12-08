@@ -48,6 +48,7 @@ test('nazwy kanałów: ten sam klucz dla wariantów zapisu', () => {
   assert.equal(channelDisplay('Ale Kino+'), 'Ale Kino+');
   assert.equal(channelDisplay('FILMBOX+ One'), 'FilmBox+ One');
   assert.equal(channelKey('FilmBox+ One HD'), channelKey('FILMBOX ONE'));
+  assert.equal(channelDisplay('Tele5 HD'), 'Tele 5');
 });
 
 test('scalanie: emisja z epg.ovh i z pliku ręcznego to jedna pozycja z końcem z epg.ovh', () => {
