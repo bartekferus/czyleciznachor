@@ -183,6 +183,102 @@ export function answerSentence(st) {
     : 'Na razie nie ma go w programie.';
 }
 
+// ---------- tytuł i pytania (dla ludzi i wyszukiwarek) ----------
+// Pełne daty, bez „dziś” i „jutro”: prerender wpisuje te same zdania w HTML, a ten żyje w wyszukiwarce dłużej niż dzień.
+
+/** „10 grudnia 2026”: rok, gdy inny niż `year`. */
+const dayMonth = (ms, year) => { const p = wParts(ms); return `${p.d} ${MONTHS_GEN[p.m - 1]}${p.y !== year ? ` ${p.y}` : ''}`; };
+/** „piątek, 18 grudnia, 16:00, Novela TV” */
+const listItem = (e, year) => `${WEEKDAYS[wParts(e.startMs).wd]}, ${dayMonth(e.startMs, year)}, ${hhmm(e.startMs)}, ${e.channel}`;
+
+/** Twarde spacje: liczba ani jednoliterowe „o”, „w”, „z”, „i” nie zostają same na końcu wiersza. */
+export const tie = (s) => s.replace(/(?<=^|[\s(])([aiouwzAIOUWZ]) /g, '$1\u00a0').replace(/(\d) /g, '$1\u00a0');
+
+/** Tytuł strony (karta przeglądarki i wynik wyszukiwania) poza chwilami, gdy film leci albo zaraz się zacznie. */
+export function pageTitle(st) {
+  const first = st.lives[0] || st.next;
+  return first
+    ? `Kiedy leci Znachor w TV? Najbliżej ${dayMonth(first.startMs, wParts(st.now).y)}, ${first.channel}`
+    : 'Kiedy leci Znachor w TV? Kalendarz emisji „Znachora” (1981)';
+}
+
+/**
+ * Święto, przed którym ludzie szukają „Znachora” w programie, jeśli `now` wypada do 40 dni przed nim albo w jego trakcie.
+ * { q: pytanie, label: „24–26 grudnia 2026”, from, to: numery dni jak w dayIndex() } albo null.
+ */
+export function occasion(now) {
+  const y = wParts(now).y;
+  const idx = (utc) => Math.round(utc / DAY);
+  const e = idx(easter(y));
+  const all = [
+    { q: `Kiedy „Znachor” w Wielkanoc ${y}?`, from: e - 2, to: e + 1 },                       // Wielki Piątek – Poniedziałek Wielkanocny
+    { q: `Kiedy „Znachor” we Wszystkich Świętych ${y}?`, from: idx(Date.UTC(y, 10, 1)), to: idx(Date.UTC(y, 10, 1)) },
+    { q: `Kiedy „Znachor” w święta Bożego Narodzenia ${y}?`, from: idx(Date.UTC(y, 11, 24)), to: idx(Date.UTC(y, 11, 26)) },
+  ];
+  const today = dayIndex(now);
+  const o = all.find((x) => today >= x.from - 40 && today <= x.to);
+  if (!o) return null;
+  const a = new Date(o.from * DAY), b = new Date(o.to * DAY);
+  const [da, ma, db, mb] = [a.getUTCDate(), MONTHS_GEN[a.getUTCMonth()], b.getUTCDate(), MONTHS_GEN[b.getUTCMonth()]];
+  const label = o.from === o.to ? `${da} ${ma} ${y}` : ma === mb ? `${da}–${db} ${ma} ${y}` : `${da} ${ma} – ${db} ${mb} ${y}`;
+  return { ...o, label };
+}
+
+/**
+ * Pytania z odpowiedziami pod listami emisji: [{ q, a }], zwykły tekst.
+ * live: true tylko w przeglądarce, gdzie zegar jest aktualny („Leci teraz…”).
+ */
+export function faq(st, norm, { live = false } = {}) {
+  const year = wParts(st.now).y;
+  const out = [];
+
+  // 1. Kiedy leci?
+  const items = [...st.lives, ...st.upcoming];
+  let a;
+  if (items.length) {
+    const nowLive = live && st.lives.length;
+    const first = nowLive ? st.lives[0] : items[0];
+    const rest = items.filter((e) => e !== first);
+    a = nowLive
+      ? `Leci teraz na kanale ${first.channel}, do ${hhmm(first.stopMs)}.`
+      : `Najbliżej ${onDate(first.startMs)} ${wParts(first.startMs).y}, o ${hhmm(first.startMs)} na kanale ${first.channel}.`;
+    if (rest.length) {
+      const more = rest.length - 6;
+      a += ` Potem: ${rest.slice(0, 6).map((e) => listItem(e, year)).join('; ')}` +
+        (more > 0 ? ` i jeszcze ${more} ${plural(more, 'emisja', 'emisje', 'emisji')} (lista wyżej).` : '.');
+    }
+  } else {
+    a = 'Na razie nie ma go w programie TV.' +
+      (st.last ? ` Ostatnio leciał ${onDate(st.last.startMs)} ${wParts(st.last.startMs).y}, na kanale ${st.last.channel}.` : '') +
+      ' Program znamy na kilka dni naprzód, więc nowa emisja pojawi się tu, gdy tylko trafi do programu.';
+  }
+  out.push({ q: 'Kiedy leci „Znachor” w telewizji?', a });
+
+  // 2. Przed świętami: Wielkanoc, Wszystkich Świętych, Boże Narodzenie.
+  const o = occasion(st.now);
+  if (o) {
+    const during = norm.emisje.filter((e) => dayIndex(e.startMs) >= o.from && dayIndex(e.startMs) <= o.to);
+    const later = ' Nowe emisje pojawiają się tu, gdy tylko trafią do programu TV.';
+    out.push({
+      q: o.q,
+      a: during.length
+        ? `Emisje ${o.from === o.to ? '' : 'w dniach '}${o.label}: ${during.map((e) => listItem(e, year)).join('; ')}.` +
+          (dayIndex(st.now) < o.from ? ` Lista może się jeszcze wydłużyć.${later}` : '')
+        : `Na razie żadna stacja nie ma go w programie na ${o.label}.${later}`,
+    });
+  }
+
+  // 3. Który „Znachor”? Część szukających ma na myśli wersję z 2023 roku.
+  const remake = st.related.find((r) => /^znachor\b/i.test(r.title) && String(r.year) === '2023');
+  out.push({
+    q: 'Który to „Znachor”?',
+    a: 'Film Jerzego Hoffmana z 1981 roku według powieści Tadeusza Dołęgi-Mostowicza, z Jerzym Bińczyckim w roli profesora Wilczura ' +
+      'i Anną Dymną jako Marysią. Nowsza ekranizacja z 2023 roku (reż. Michał Gazda) to osobny film i strona nie liczy jej emisji.' +
+      (remake ? ` Też bywa w telewizji: najbliżej ${listItem(remake, year)}.` : ''),
+  });
+  return out;
+}
+
 // ---------- kalendarz Polski: święta, wschód i zachód słońca, faza księżyca ----------
 
 function easter(y) {

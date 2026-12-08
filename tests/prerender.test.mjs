@@ -52,9 +52,9 @@ test('dane strukturalne: serwis, strona i film z emisjami', () => {
   const out = prerender(html, raw, at('2026-12-03T14:10:00+01:00'));
   const graph = ldOf(out)['@graph'];
   const types = graph.map((n) => n['@type']);
-  assert.deepEqual(types, ['WebSite', 'WebPage', 'Movie']);
+  assert.deepEqual(types, ['WebSite', ['WebPage', 'FAQPage'], 'Movie']);
   assert.equal(graph[0].name, 'Czy leci Znachor?');
-  assert.equal(graph[1].name, /<title>([^<]*)<\/title>/.exec(html)[1]);
+  assert.equal(graph[1].name, /<title>([^<]*)<\/title>/.exec(out)[1]);
   const film = graph[2];
   assert.equal(film.director.name, 'Jerzy Hoffman');
   assert.deepEqual(film.publication.map((p) => [p.startDate, p.publishedOn.name]), [

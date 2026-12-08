@@ -345,13 +345,13 @@ input, button { caret-color: var(--red); }
 
 /* ---------- kolejne emisje ---------- */
 
-.stack, .torn, .related {
+.stack, .torn, .related, .faq {
   position: relative;
   background: var(--paper-under);
   padding: 22px 18px 20px;
   border-top: 1px solid var(--paper-deep);
 }
-.stack h2, .torn h2, .related h2 {
+.stack h2, .torn h2, .related h2, .faq h2 {
   margin: 0;
   font-family: var(--display); font-weight: 900; font-size: var(--fs-title); letter-spacing: -.02em; line-height: 1.1;
 }
@@ -413,6 +413,13 @@ input, button { caret-color: var(--red); }
 .related li b { font-family: var(--display); font-weight: 800; }
 .related__when { display: block; }
 .related__rel { margin-left: .2em; font-size: var(--fs-small); color: var(--ink-soft); white-space: nowrap; }
+
+/* ---------- pytania ---------- */
+.faq h3 {
+  margin: .7rem 0 .2rem; padding-top: .55rem; border-top: 1px solid var(--paper-deep);
+  font-family: var(--display); font-weight: 800; font-size: var(--fs-body); line-height: 1.3;
+}
+.faq p { margin: 0; max-width: 62ch; font-size: var(--fs-body); line-height: 1.5; }
 
 /* ---------- stopka na tekturze ---------- */
 .colophon {
@@ -488,7 +495,7 @@ input, button { caret-color: var(--red); }
   /* W dniu emisji są trzy przyciski: trzeci („Odwróć i oceń film”) idzie pod nimi na całą szerokość. */
   .actions:not(:has(> [hidden])) > :nth-child(3) { grid-column: 1 / -1; }
   .peek { padding: 16px 34px 14px; }
-  .stack, .torn, .related { padding: 26px 30px; }
+  .stack, .torn, .related, .faq { padding: 26px 30px; }
   .colophon { padding: 26px 30px 30px; }
 }
 

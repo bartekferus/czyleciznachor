@@ -34,4 +34,4 @@ Testy sprawdzają też `emisje-reczne.txt`: błąd w pliku zatrzymuje publikacj�
 
 ## Publikacja
 
-GitHub Actions (`.github/workflows/aktualizacja.yml`) co 3 godziny pobiera program i publikuje folder `site/` na GitHub Pages. Przed wysłaniem `scripts/prerender.mjs` wpisuje najbliższą emisję i dane strukturalne do HTML, dla wyszukiwarek i podglądów linków.
+GitHub Actions (`.github/workflows/aktualizacja.yml`) co 3 godziny pobiera program i publikuje folder `site/` na GitHub Pages. Przed wysłaniem `scripts/prerender.mjs` wpisuje do HTML tytuł i odpowiedź z najbliższą emisją, pytania i dane strukturalne (dla wyszukiwarek i podglądów linków) oraz datę zmiany w `sitemap.xml`. Gdy emisje się zmienią, publikacja powiadamia Binga przez IndexNow.

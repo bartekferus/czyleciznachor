@@ -23,6 +23,9 @@ concurrency:
 jobs:
   aktualizacja:
     runs-on: ubuntu-latest
+    outputs:
+      # Czy treść strony się zmieniła (nowe emisje albo zmiana w kodzie strony): wtedy publikacja powiadamia Binga.
+      zmiana: ${{ steps.archiwum.outputs.zmiana == 'true' || github.event_name != 'schedule' }}
     steps:
       - uses: actions/checkout@v5
 
@@ -41,8 +44,10 @@ jobs:
         run: npm run update
 
       - name: Zapis archiwum emisji
+        id: archiwum
         run: |
           if node scripts/data-changed.mjs; then
+            echo "zmiana=true" >> "$GITHUB_OUTPUT"
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add site/data/emisje.json
@@ -53,11 +58,11 @@ jobs:
           fi
 
       - name: Odpowiedź w HTML
-        # Najbliższa emisja, listy emisji i dane strukturalne wpisane w kopię strony, która idzie na serwer:
-        # dla wyszukiwarek i podglądów linków, które nie uruchamiają JavaScriptu. Repozytorium się nie zmienia.
-        # Gdyby krok się nie udał, strona wychodzi bez tego, tak jak dawniej.
+        # Tytuł, najbliższa emisja, listy emisji, pytania i dane strukturalne wpisane w kopię strony, która idzie
+        # na serwer: dla wyszukiwarek i podglądów linków, które nie uruchamiają JavaScriptu. Do tego mapa strony
+        # z datą ostatniej zmiany. Repozytorium się nie zmienia. Gdyby krok się nie udał, strona wychodzi bez tego.
         continue-on-error: true
-        run: node scripts/prerender.mjs site/index.html
+        run: node scripts/prerender.mjs site/index.html site/sitemap.xml
 
       - uses: actions/configure-pages@v5
 
@@ -74,3 +79,15 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Powiadomienie Binga (IndexNow)
+        # Bing sam zagląda rzadko; IndexNow mówi mu, że strona się zmieniła. Klucz to plik w site/ o tej samej nazwie.
+        # Google z IndexNow nie korzysta. Błąd tutaj niczego nie psuje, strona już wyszła.
+        if: needs.aktualizacja.outputs.zmiana == 'true'
+        continue-on-error: true
+        env:
+          KLUCZ: b9b5a3621fef8a6504ffc2d1a4158879
+        run: |
+          curl -sS -o /dev/null -w 'IndexNow: HTTP %{http_code}\n' -X POST https://api.indexnow.org/indexnow \
+            -H 'Content-Type: application/json; charset=utf-8' \
+            --data "{\"host\":\"czyleciznachor.pl\",\"key\":\"$KLUCZ\",\"keyLocation\":\"https://czyleciznachor.pl/$KLUCZ.txt\",\"urlList\":[\"https://czyleciznachor.pl/\"]}"

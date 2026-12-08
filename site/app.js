@@ -60,6 +60,7 @@ const ui = {
   leaves: $('[data-leaves]'), leavesEmpty: $('[data-leaves-empty]'), tear: $('[data-tear]'),
   stubsList: $('[data-stubs-list]'), stubsEmpty: $('[data-stubs-empty]'), tally: $('[data-tally]'),
   related: $('[data-related]'), relatedList: $('[data-related-list]'),
+  faq: $('[data-faq]'),
   updated: $('[data-updated]'),
 };
 
@@ -161,9 +162,9 @@ function renderAnswer(st) {
     ui.stale.textContent = nb(`Uwaga: program ostatnio udało się sprawdzić ${C.longDate(st.generatedMs)} o ${C.hhmm(st.generatedMs)}. Godziny mogły się zmienić.`);
   } else ui.stale.hidden = true;
 
-  // Tytuł karty zmienia się tylko, gdy film leci albo zaraz się zacznie. Na co dzień zostaje tytuł z HTML,
-  // ten sam, który wyszukiwarka pokazuje w wynikach.
-  document.title = st.kind === 'live' || st.kind === 'soon' ? `${titleFor(st)} · Czy leci Znachor?` : BASE_TITLE;
+  // Gdy film leci albo zaraz się zacznie, tytuł karty mówi to wprost. Na co dzień ten sam tytuł, który prerender
+  // wpisuje w HTML dla wyszukiwarek, tylko liczony od nowa: po emisji nie zostaje w nim stara data.
+  document.title = st.kind === 'live' || st.kind === 'soon' ? `${titleFor(st)} · Czy leci Znachor?` : C.pageTitle(st);
 }
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -171,7 +172,6 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const nb = (s) => s.replace(/(\d) /g, '$1\u00a0');
 // Nazwa stacji nie łamie się w środku („TVP / Polonia”, „Novela / TV”).
 const unbroken = (name) => name.replace(/ /g, '\u00a0');
-const BASE_TITLE = document.title;
 function titleFor(st) {
   if (st.kind === 'live') return `Leci teraz na kanale ${st.live.channel}!`;
   return `${cap(C.relDay(st.next.startMs, st.now))} o ${C.hhmm(st.next.startMs)}`;
@@ -261,6 +261,10 @@ function renderRelated(st) {
       el('span', { class: 'related__when' }, el('b', {}, cap(C.longDate(r.startMs))), ' ',
         el('span', { class: 'related__rel' }, r.startMs <= st.now ? 'teraz' : nb(C.relDay(r.startMs, st.now)))),
       el('b', {}, `${C.hhmm(r.startMs)}, ${r.channel}: `), `${r.title}${r.category ? ` (${r.category}${r.year ? `, ${r.year}` : ''})` : ''}`)));
+}
+
+function renderFaq(st, norm) {
+  ui.faq.replaceChildren(...C.faq(st, norm, { live: true }).flatMap(({ q, a }) => [el('h3', {}, q), el('p', {}, C.tie(a))]));
 }
 
 function renderUpdated(norm) {
@@ -408,6 +412,7 @@ function frame(now) {
     renderLeaves(st);
     renderStubs(st, data);
     renderRelated(st);
+    renderFaq(st, data);
     lastKey = key;
   }
   renderTicking(st);

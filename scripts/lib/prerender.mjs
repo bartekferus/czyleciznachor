@@ -2,8 +2,8 @@
 //
 // Strona liczy wszystko w przeglądarce, więc bez JavaScriptu (część wyszukiwarek, podglądy linków
 // w komunikatorach) widać tylko „Sprawdzam program…”. Przy każdej publikacji wpisujemy do HTML:
-// opis z najbliższą emisją, odpowiedź, listy emisji, datę aktualizacji programu i dane strukturalne
-// (schema.org). Daty są pełne, bez „dziś” i „jutro”: starsza kopia w wyszukiwarce nie wprowadzi w błąd.
+// tytuł i opis z najbliższą emisją, odpowiedź, listy emisji, pytania z odpowiedziami, datę aktualizacji
+// programu i dane strukturalne (schema.org). Obok powstaje mapa strony z datą ostatniej zmiany. Daty są pełne, bez „dziś” i „jutro”: starsza kopia w wyszukiwarce nie wprowadzi w błąd.
 // Po wczytaniu strony app.js i tak rysuje wszystko od nowa.
 
 import * as C from '../../site/shared/core.js';
@@ -82,8 +82,8 @@ function stubHtml(e, i, now) {
     '<span class="stub__rel"></span></li>';
 }
 
-/** Dane strukturalne: serwis, strona i film z najbliższymi emisjami. */
-export function structuredData(st, norm, { title, description }) {
+/** Dane strukturalne: serwis, strona z pytaniami i film z najbliższymi emisjami. */
+export function structuredData(st, norm, { title, description, questions = [] }) {
   const items = [...st.lives, ...st.upcoming];
   const film = {
     '@type': 'Movie',
@@ -111,8 +111,12 @@ export function structuredData(st, norm, { title, description }) {
     '@graph': [
       { '@type': 'WebSite', '@id': `${SITE_URL}#serwis`, url: SITE_URL, name: 'Czy leci Znachor?', alternateName: 'czyleciznachor.pl', inLanguage: 'pl-PL' },
       {
-        '@type': 'WebPage', '@id': `${SITE_URL}#strona`, url: SITE_URL, name: title, description, inLanguage: 'pl-PL',
+        '@type': questions.length ? ['WebPage', 'FAQPage'] : 'WebPage',
+        '@id': `${SITE_URL}#strona`, url: SITE_URL, name: title, description, inLanguage: 'pl-PL',
         isPartOf: { '@id': `${SITE_URL}#serwis` }, about: { '@id': `${SITE_URL}#film` },
+        ...(questions.length ? {
+          mainEntity: questions.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+        } : {}),
         primaryImageOfPage: { '@type': 'ImageObject', url: `${SITE_URL}img/og.jpg`, width: 1200, height: 630 },
         ...(Number.isFinite(norm.generatedMs) ? { dateModified: norm.generatedAt } : {}),
       },
@@ -128,9 +132,10 @@ export function prerender(html, rawData, now = Date.now()) {
   const items = [...st.lives, ...st.upcoming];
   const first = items[0];
   const description = describe(st);
-  const title = /<title>([^<]*)<\/title>/.exec(html)?.[1] ?? 'Czy leci Znachor?';
+  const title = C.pageTitle(st);
+  const questions = C.faq(st, norm);
 
-  let out = html;
+  let out = once(html, /<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`, '<title>');
   for (const key of ['name="description"', 'property="og:description"', 'name="twitter:description"']) out = setMeta(out, key, description);
 
   if (first) {
@@ -154,14 +159,36 @@ export function prerender(html, rawData, now = Date.now()) {
     out = setInner(out, 'data-stubs-empty', esc(nb(`W ostatnich 30 dniach nie leciał. Ostatnio: ${fullDate(st.last.startMs)}, ${st.last.channel}.`)));
   }
 
+  out = setInner(out, 'data-faq', questions.map(({ q, a }) =>
+    `<h3>${esc(q)}</h3><p>${esc(C.tie(a))}</p>`).join(''));
+
   const updated = C.updatedSentence(norm);
   if (updated) out = setInner(out, 'data-updated', esc(updated));
 
   // „<” zamienione na <: tekst w JSON nie zamknie znacznika <script>.
-  const json = JSON.stringify(structuredData(st, norm, { title, description })).replace(/</g, '\\u003c');
+  const json = JSON.stringify(structuredData(st, norm, { title, description, questions })).replace(/</g, '\\u003c');
   const ld = `<script type="application/ld+json">${json}</script>`;
   out = /<script type="application\/ld\+json">[\s\S]*?<\/script>/.test(out)
     ? out.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, ld)
     : once(out, /<\/head>/, `  ${ld}\n</head>`, '</head>');
   return out;
+}
+
+/**
+ * Kiedy treść strony ostatnio się zmieniła: pojawiła się nowa emisja albo któraś się skończyła i przeszła do ostatnich.
+ * Do <lastmod> w mapie strony; Google bierze tę datę pod uwagę tylko, gdy nie zmienia się bez powodu.
+ */
+export function lastChanged(rawData, now = Date.now()) {
+  const norm = C.normalize(rawData);
+  const times = norm.emisje.flatMap((e) => [Date.parse(e.firstSeen), e.stopMs]).filter((t) => Number.isFinite(t) && t <= now);
+  return times.length ? new Date(Math.max(...times)).toISOString().replace(/\.\d{3}Z$/, 'Z') : null;
+}
+
+/** sitemap.xml z datą ostatniej zmiany. */
+export function sitemap(rawData, now = Date.now()) {
+  const mod = lastChanged(rawData, now);
+  return '<?xml version="1.0" encoding="UTF-8"?>\n' +
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    `  <url>\n    <loc>${SITE_URL}</loc>\n${mod ? `    <lastmod>${mod}</lastmod>\n` : ''}  </url>\n` +
+    '</urlset>\n';
 }

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Czy leci Znachor? Kiedy „Znachor” (1981) w TV</title>
-  <!-- Opisy (description, og:, twitter:) przy publikacji podmienia scripts/prerender.mjs na zdanie z najbliższą emisją. -->
+  <title>Kiedy leci Znachor w TV? Kalendarz emisji „Znachora” (1981)</title>
+  <!-- Tytuł i opisy (description, og:, twitter:) przy publikacji podmienia scripts/prerender.mjs na wersję z najbliższą emisją. -->
   <meta name="description" content="Czy „Znachor” (1981) Jerzego Hoffmana leci dziś w telewizji? Kalendarz emisji w polskiej TV: najbliższa emisja, odliczanie i przypomnienie w kalendarzu.">
   <link rel="canonical" href="https://czyleciznachor.pl/">
   <meta name="theme-color" content="#2c6e9e">
@@ -164,6 +164,13 @@
       <section class="related" aria-labelledby="h-przy-okazji" data-related hidden>
         <h2 id="h-przy-okazji">Przy okazji w telewizji</h2>
         <ul data-related-list></ul>
+      </section>
+
+      <!-- Pytania tak, jak ludzie wpisują je w wyszukiwarkę. Odpowiedzi z danych (core.js: faq): wpisuje je prerender, potem app.js.
+           W środku tylko <h3> i <p>: zagnieżdżony <div> zmyliłby podmianę w prerenderze. -->
+      <section class="faq" aria-labelledby="h-pytania">
+        <h2 id="h-pytania">Pytania</h2>
+        <div data-faq></div>
       </section>
 
       <footer class="colophon">
