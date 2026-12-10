@@ -137,6 +137,15 @@ export function sameDayOthers(st, e) {
 }
 
 /**
+ * Kartki w „Kolejnych emisjach”: tylko od jutra. Dzisiejsze emisje (trwająca, późniejsza, druga stacja)
+ * są już na dzisiejszej kartce, więc w liście byłyby drugi raz.
+ */
+export function laterLeaves(st) {
+  const today = dayIndex(st.now);
+  return st.upcoming.filter((e) => dayIndex(e.startMs) > today);
+}
+
+/**
  * Zdanie o pozostałych emisjach tego dnia albo null.
  * „Równolegle leci też na kanale TVP Polonia.” / „Jutro także: 20:00, Novela TV.”
  * Godzina z nazwą stacji jest spięta twardymi spacjami, żeby wiersz nie łamał się w środku („TVP / Polonia”).

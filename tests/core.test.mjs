@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   normalize, computeState, plural, relDay, holiday, sunTimes, hhmm, answerSentence, icsFor, dayOfYear, split,
-  othersSentence,
+  othersSentence, laterLeaves,
 } from '../site/shared/core.js';
 
 const data = normalize({
@@ -130,4 +130,13 @@ test('kilka emisji jednego dnia: godzina i stacja nie rozdzielają się przy ła
 test('jedna emisja danego dnia: brak dodatkowego zdania', () => {
   const st = computeState(data, at('2026-12-02T19:30:00+01:00'));
   assert.equal(othersSentence(st, st.next), null);
+});
+
+test('„Kolejne emisje” zaczynają się od jutra: dzisiejsze są na dzisiejszej kartce', () => {
+  const ids = (st) => laterLeaves(st).map((e) => e.id);
+  assert.deepEqual(ids(computeState(data, at('2026-12-02T19:30:00+01:00'))), ['b', 'c'], 'zwykły dzień: wszystkie przyszłe');
+  assert.deepEqual(ids(computeState(data, at('2026-12-09T18:00:00+01:00'))), ['b', 'c'], 'emisja jutro zostaje w liście');
+  assert.deepEqual(ids(computeState(data, at('2026-12-10T07:35:00+01:00'))), ['c'], 'rano w dniu emisji');
+  assert.deepEqual(ids(computeState(data, at('2026-12-10T17:00:00+01:00'))), ['c'], 'w trakcie emisji');
+  assert.deepEqual(ids(computeState(busy, at('2026-12-24T13:00:00+01:00'))), [], 'dwie trwające i jedna wieczorem: wszystkie dziś');
 });

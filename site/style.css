@@ -425,7 +425,6 @@ input, button { caret-color: var(--red); }
   background: transparent; color: var(--ink); cursor: pointer; font: inherit;
 }
 .leaf__ics:hover { background: var(--red); border-color: var(--red-deep); color: var(--paper); }
-.leaf.is-live { outline: 3px solid var(--red); outline-offset: -3px; }
 /* Wąskie telefony: ciaśniej, żeby długa etykieta („GRUDNIA · NIEDZ.”) i odręczne „za 12 dni” zmieściły się w karcie.
    Poniżej 360 px etykieta i nazwa kanału mogą się złamać, zamiast wystawać poza kartę. */
 @media (max-width: 389px) {

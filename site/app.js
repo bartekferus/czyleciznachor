@@ -197,15 +197,14 @@ function renderTicking(st) {
 
 // ---------- kolejne emisje ----------
 function renderLeaves(st) {
-  const items = [...st.lives, ...st.upcoming];
+  const items = C.laterLeaves(st);
   ui.leaves.replaceChildren(...items.map((e, i) => {
     const p = C.wParts(e.startMs);
     const red = p.wd === 0 || Boolean(C.holiday(e.startMs));
-    const isLive = st.lives.includes(e);
     // Kolejna emisja tego samego dnia dokleja się do poprzedniej, bez powtórzonej daty.
     const sameDay = i > 0 && C.dayIndex(items[i - 1].startMs) === C.dayIndex(e.startMs);
     const label = `${C.longDate(e.startMs)}, ${C.hhmm(e.startMs)}, ${e.channel}`;
-    return el('li', { class: `leaf${red ? ' is-red' : ''}${isLive ? ' is-live' : ''}${sameDay ? ' leaf--same-day' : ''}` },
+    return el('li', { class: `leaf${red ? ' is-red' : ''}${sameDay ? ' leaf--same-day' : ''}` },
       el('span', { class: 'leaf__num', 'aria-hidden': 'true' }, String(p.d)),
       el('span', { class: 'leaf__body' },
         el('span', { class: 'leaf__date' }, `${C.MONTHS_GEN[p.m - 1]} · ${C.WEEKDAYS_SHORT[p.wd]}`),
@@ -214,8 +213,8 @@ function renderLeaves(st) {
         el('span', { class: 'sr-only' }, label),
       ),
       el('span', { class: 'leaf__side' },
-        el('span', { class: 'leaf__rel' }, isLive ? 'teraz!' : nb(C.relDay(e.startMs, st.now))),
-        isLive ? null : el('button', { type: 'button', class: 'leaf__ics', 'aria-label': `Dodaj do kalendarza: ${label}`, html: ICO_CAL,
+        el('span', { class: 'leaf__rel' }, nb(C.relDay(e.startMs, st.now))),
+        el('button', { type: 'button', class: 'leaf__ics', 'aria-label': `Dodaj do kalendarza: ${label}`, html: ICO_CAL,
           onclick: () => { track('kalendarz-lista', 'Dodaj do kalendarza: lista kolejnych emisji'); C.downloadIcs(e); } }),
       ),
     );
