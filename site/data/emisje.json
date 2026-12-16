@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-15T13:00:00+01:00",
+  "generatedAt": "2026-12-16T06:57:00+01:00",
   "sources": {
     "epg.ovh": {
       "ok": true,
-      "checkedAt": "2026-12-15T13:00:00+01:00",
+      "checkedAt": "2026-12-16T06:57:00+01:00",
       "url": "https://epg.ovh/",
-      "found": 2
+      "found": 4
     }
   },
   "emisje": [
@@ -33,7 +33,7 @@
         "reczne"
       ],
       "firstSeen": "2026-12-03T14:06:00+01:00",
-      "lastSeen": "2026-12-15T13:00:00+01:00"
+      "lastSeen": "2026-12-16T06:57:00+01:00"
     },
     {
       "id": "novelatv-20261218T1600",
@@ -46,19 +46,32 @@
         "reczne"
       ],
       "firstSeen": "2026-12-06T16:36:00+01:00",
-      "lastSeen": "2026-12-15T13:00:00+01:00"
+      "lastSeen": "2026-12-16T06:57:00+01:00"
     },
     {
       "id": "filmboxplusone-20261219T1730",
       "channel": "FilmBox+ One",
       "start": "2026-12-19T17:30:00+01:00",
       "stop": "2026-12-19T20:00:00+01:00",
-      "stopEstimated": true,
+      "stopEstimated": false,
       "sources": [
+        "epg.ovh",
         "reczne"
       ],
       "firstSeen": "2026-12-06T16:36:00+01:00",
-      "lastSeen": "2026-12-15T13:00:00+01:00"
+      "lastSeen": "2026-12-16T06:57:00+01:00"
+    },
+    {
+      "id": "kinotv-20261219T1730",
+      "channel": "Kino TV",
+      "start": "2026-12-19T17:30:00+01:00",
+      "stop": "2026-12-19T20:00:00+01:00",
+      "stopEstimated": false,
+      "sources": [
+        "epg.ovh"
+      ],
+      "firstSeen": "2026-12-16T06:57:00+01:00",
+      "lastSeen": "2026-12-16T06:57:00+01:00"
     },
     {
       "id": "tele5-20261220T1300",
@@ -70,7 +83,7 @@
         "reczne"
       ],
       "firstSeen": "2026-12-08T11:45:00+01:00",
-      "lastSeen": "2026-12-15T13:00:00+01:00"
+      "lastSeen": "2026-12-16T06:57:00+01:00"
     }
   ],
   "powiazane": []
