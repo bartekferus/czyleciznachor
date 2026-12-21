@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
-import { scanXmltv } from '../scripts/lib/epg.mjs';
+import { scanXmltv, combineEpg } from '../scripts/lib/epg.mjs';
 import { readFile } from 'node:fs/promises';
 import { parseReczne } from '../scripts/lib/reczne.mjs';
 import { mergeEmisje } from '../scripts/lib/merge.mjs';
@@ -192,4 +192,44 @@ test('plik emisje-reczne.txt w repozytorium nie ma błędów', async () => {
   const text = await readFile(new URL('../emisje-reczne.txt', import.meta.url), 'utf8');
   const { errors } = parseReczne(text);
   assert.deepEqual(errors, [], `Popraw emisje-reczne.txt:\n${errors.join('\n')}`);
+});
+
+test('epg.ovh: dwa pliki dają jedną listę, wspólna pozycja liczy się raz', () => {
+  const t = Date.parse('2026-12-24T10:15:00+01:00');
+  const plar = { url: 'plar.xml', ok: true, items: [{ kind: 'film', channel: 'TVP Kultura', start: t, stop: t + 140 * 60e3 }] };
+  const pl = { url: 'pl.xml', ok: true, items: [
+    { kind: 'film', channel: 'TVP Kultura', start: t, stop: t + 140 * 60e3 },
+    { kind: 'film', channel: 'TVP Kultura 2', start: t, stop: t + 130 * 60e3 },
+    { kind: 'powiazane', channel: 'Polsat 2', start: t + 36e5 * 36, stop: t + 36e5 * 39 },
+  ] };
+  const epg = combineEpg([plar, pl]);
+  assert.equal(epg.ok, true);
+  assert.equal(epg.complete, true);
+  assert.deepEqual(epg.items.map((i) => i.channel), ['TVP Kultura', 'TVP Kultura 2', 'Polsat 2']);
+});
+
+test('epg.ovh: gdy odpowie tylko jeden plik, jego emisje wchodzą, a nic nie znika z archiwum', () => {
+  const now = Date.parse('2026-12-21T12:00:00+01:00');
+  const t = Date.parse('2026-12-25T13:55:00+01:00');
+  const epg = combineEpg([
+    { url: 'plar.xml', ok: true, items: [{ kind: 'film', channel: 'TVN', start: t, stop: t + 165 * 60e3 }] },
+    { url: 'pl.xml', ok: false, error: 'fetch failed' },
+  ]);
+  assert.equal(epg.ok, true);
+  assert.equal(epg.complete, false);
+  assert.deepEqual(epg.errors, ['pl.xml: fetch failed']);
+  const archive = [
+    { id: 'tylko-w-pl', channel: 'TVP Seriale', start: '2026-12-25T21:30:00+01:00', stop: '2026-12-25T23:50:00+01:00', sources: ['epg.ovh'], firstSeen: 'x' },
+  ];
+  const merged = mergeEmisje(archive, [{ source: 'epg.ovh', ok: epg.ok, complete: epg.complete, items: epg.items }], now);
+  assert.deepEqual(merged.map((m) => m.channel), ['TVN', 'TVP Seriale']);
+});
+
+test('epg.ovh: oba pliki odpowiedziały, a emisji już nie ma — znika z archiwum', () => {
+  const now = Date.parse('2026-12-21T12:00:00+01:00');
+  const archive = [
+    { id: 'odwolana', channel: 'TVP Seriale', start: '2026-12-25T21:30:00+01:00', stop: '2026-12-25T23:50:00+01:00', sources: ['epg.ovh'], firstSeen: 'x' },
+  ];
+  const epg = combineEpg([{ url: 'plar.xml', ok: true, items: [] }, { url: 'pl.xml', ok: true, items: [] }]);
+  assert.deepEqual(mergeEmisje(archive, [{ source: 'epg.ovh', ok: epg.ok, complete: epg.complete, items: epg.items }], now), []);
 });

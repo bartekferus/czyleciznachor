@@ -16,11 +16,13 @@ const idFor = (channel, startMs) =>
 
 /**
  * @param {object[]} archive  dotychczasowe emisje (z pliku JSON)
- * @param {{source:string, ok:boolean, items:{channel:string,start:number,stop?:number}[]}[]} results
+ * @param {{source:string, ok:boolean, complete?:boolean, items:{channel:string,start:number,stop?:number}[]}[]} results
+ *   complete: false, gdy źródło odpowiedziało tylko częściowo (np. jeden z dwóch plików epg.ovh): jego pozycje
+ *   wchodzą, ale brak emisji w nich nie kasuje jej z archiwum.
  * @param {number} now
  */
 export function mergeEmisje(archive, results, now) {
-  const okSources = new Set(results.filter((r) => r.ok).map((r) => r.source));
+  const okSources = new Set(results.filter((r) => r.ok && r.complete !== false).map((r) => r.source));
 
   // 1. Świeże pozycje, scalone między źródłami.
   const fresh = [];

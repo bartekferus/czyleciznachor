@@ -2,6 +2,7 @@
 
 import { parseXmltvTime } from './time.mjs';
 import { classify } from './match.mjs';
+import { channelKey } from './channels.mjs';
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 
@@ -80,4 +81,28 @@ export async function fetchEpg(url, { timeoutMs = 240_000 } = {}) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Wyniki z kilku plików epg.ovh w jeden. Pliki różnią się zasięgiem (plar.xml: kilka dni wstecz,
+ * pl.xml: dzień dalej naprzód), więc czytamy oba; pozycja, która jest w obu, zostaje raz.
+ * ok: pobrał się choć jeden plik. complete: pobrały się wszystkie; dopiero wtedy brak emisji
+ * w wynikach znaczy, że stacja ją odwołała.
+ * @param {{url:string, ok:boolean, items?:object[], error?:string}[]} files
+ */
+export function combineEpg(files) {
+  const okFiles = files.filter((f) => f.ok);
+  const items = [];
+  for (const f of okFiles) {
+    for (const it of f.items || []) {
+      const twin = items.some((x) => x.kind === it.kind && x.start === it.start && channelKey(x.channel) === channelKey(it.channel));
+      if (!twin) items.push(it);
+    }
+  }
+  return {
+    ok: okFiles.length > 0,
+    complete: okFiles.length === files.length,
+    items,
+    errors: files.filter((f) => !f.ok).map((f) => `${f.url}: ${f.error}`),
+  };
 }
