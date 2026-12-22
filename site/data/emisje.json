@@ -1,13 +1,12 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-21T15:32:00+01:00",
+  "generatedAt": "2026-12-22T11:15:00+01:00",
   "sources": {
     "epg.ovh": {
-      "ok": false,
-      "checkedAt": "2026-12-22T00:07:00+01:00",
+      "ok": true,
+      "checkedAt": "2026-12-22T11:15:00+01:00",
       "url": "https://epg.ovh/",
-      "found": 0,
-      "error": "https://epg.ovh/plar.xml: fetch failed; https://epg.ovh/pl.xml: fetch failed"
+      "found": 18
     }
   },
   "emisje": [
@@ -34,20 +33,33 @@
         "reczne"
       ],
       "firstSeen": "2026-12-03T14:06:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "novelatv-20261218T1600",
       "channel": "Novela TV",
       "start": "2026-12-18T16:00:00+01:00",
-      "stop": "2026-12-18T18:30:00+01:00",
-      "stopEstimated": true,
+      "stop": "2026-12-18T18:40:00+01:00",
+      "stopEstimated": false,
       "sources": [
         "epg.ovh",
         "reczne"
       ],
       "firstSeen": "2026-12-06T16:36:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
+    },
+    {
+      "id": "filmboxplusone-20261219T1730",
+      "channel": "FilmBox+ One",
+      "start": "2026-12-19T17:30:00+01:00",
+      "stop": "2026-12-19T20:00:00+01:00",
+      "stopEstimated": false,
+      "sources": [
+        "epg.ovh",
+        "reczne"
+      ],
+      "firstSeen": "2026-12-06T16:36:00+01:00",
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "kinotv-20261219T1730",
@@ -59,20 +71,7 @@
         "epg.ovh"
       ],
       "firstSeen": "2026-12-16T06:57:00+01:00",
-      "lastSeen": "2026-12-21T15:32:00+01:00"
-    },
-    {
-      "id": "filmboxplusone-20261219T1730",
-      "channel": "FilmBox+ One",
-      "start": "2026-12-19T17:30:00+01:00",
-      "stop": "2026-12-19T20:00:00+01:00",
-      "stopEstimated": true,
-      "sources": [
-        "epg.ovh",
-        "reczne"
-      ],
-      "firstSeen": "2026-12-06T16:36:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "tele5-20261220T1300",
@@ -84,7 +83,7 @@
         "reczne"
       ],
       "firstSeen": "2026-12-08T11:45:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "tvpkultura-20261224T1015",
@@ -97,7 +96,7 @@
         "reczne"
       ],
       "firstSeen": "2026-12-18T08:44:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "tvpkultura2-20261224T1015",
@@ -110,7 +109,7 @@
         "reczne"
       ],
       "firstSeen": "2026-12-18T08:44:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "kinopolska-20261224T1730",
@@ -123,7 +122,7 @@
         "reczne"
       ],
       "firstSeen": "2026-12-18T08:44:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "filmax-20261224T2000",
@@ -136,7 +135,7 @@
         "reczne"
       ],
       "firstSeen": "2026-12-18T08:44:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "tvp-20261224T2010",
@@ -149,7 +148,7 @@
         "reczne"
       ],
       "firstSeen": "2026-12-18T08:44:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "filmboxplusone-20261225T1035",
@@ -162,7 +161,7 @@
         "reczne"
       ],
       "firstSeen": "2026-12-18T08:44:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "kinotv-20261225T1035",
@@ -175,7 +174,7 @@
         "reczne"
       ],
       "firstSeen": "2026-12-21T15:06:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "tvn-20261225T1355",
@@ -188,7 +187,7 @@
         "reczne"
       ],
       "firstSeen": "2026-12-18T08:44:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "tvp-20261225T1600",
@@ -201,7 +200,7 @@
         "reczne"
       ],
       "firstSeen": "2026-12-18T08:44:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "tvc-20261225T2045",
@@ -214,7 +213,7 @@
         "reczne"
       ],
       "firstSeen": "2026-12-18T08:44:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "tvpseriale-20261225T2130",
@@ -227,31 +226,33 @@
         "reczne"
       ],
       "firstSeen": "2026-12-18T08:44:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "kinopolska-20261226T1320",
       "channel": "Kino Polska",
       "start": "2026-12-26T13:20:00+01:00",
-      "stop": "2026-12-26T15:50:00+01:00",
-      "stopEstimated": true,
+      "stop": "2026-12-26T16:00:00+01:00",
+      "stopEstimated": false,
       "sources": [
+        "epg.ovh",
         "reczne"
       ],
       "firstSeen": "2026-12-18T08:44:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "tvpkultura-20261226T1420",
       "channel": "TVP Kultura",
       "start": "2026-12-26T14:20:00+01:00",
-      "stop": "2026-12-26T16:50:00+01:00",
-      "stopEstimated": true,
+      "stop": "2026-12-26T16:40:00+01:00",
+      "stopEstimated": false,
       "sources": [
+        "epg.ovh",
         "reczne"
       ],
       "firstSeen": "2026-12-18T08:44:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "tvpkultura2-20261226T1420",
@@ -263,31 +264,33 @@
         "reczne"
       ],
       "firstSeen": "2026-12-18T08:44:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "filmax-20261226T1725",
       "channel": "Filmax",
       "start": "2026-12-26T17:25:00+01:00",
-      "stop": "2026-12-26T19:55:00+01:00",
-      "stopEstimated": true,
+      "stop": "2026-12-26T20:00:00+01:00",
+      "stopEstimated": false,
       "sources": [
+        "epg.ovh",
         "reczne"
       ],
       "firstSeen": "2026-12-18T08:44:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "tvppolonia-20261226T2025",
       "channel": "TVP Polonia",
       "start": "2026-12-26T20:25:00+01:00",
-      "stop": "2026-12-26T22:55:00+01:00",
-      "stopEstimated": true,
+      "stop": "2026-12-26T22:40:00+01:00",
+      "stopEstimated": false,
       "sources": [
+        "epg.ovh",
         "reczne"
       ],
       "firstSeen": "2026-12-18T08:44:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "tvpseriale-20261227T1505",
@@ -299,7 +302,7 @@
         "reczne"
       ],
       "firstSeen": "2026-12-18T08:44:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "tvppolonia-20261228T0205",
@@ -311,7 +314,7 @@
         "reczne"
       ],
       "firstSeen": "2026-12-18T08:44:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "novelatv-20261228T1600",
@@ -323,7 +326,7 @@
         "reczne"
       ],
       "firstSeen": "2026-12-18T08:44:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "tvn-20261228T2050",
@@ -335,7 +338,7 @@
         "reczne"
       ],
       "firstSeen": "2026-12-18T08:44:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "tvc-20261231T1725",
@@ -347,7 +350,7 @@
         "reczne"
       ],
       "firstSeen": "2026-12-18T08:44:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "zoomtv-20261231T1745",
@@ -359,7 +362,7 @@
         "reczne"
       ],
       "firstSeen": "2026-12-18T08:44:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "tvpkobieta-20270101T1300",
@@ -371,7 +374,7 @@
         "reczne"
       ],
       "firstSeen": "2026-12-21T15:06:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     },
     {
       "id": "tvpkobieta-20270103T0230",
@@ -383,7 +386,7 @@
         "reczne"
       ],
       "firstSeen": "2026-12-21T15:06:00+01:00",
-      "lastSeen": "2026-12-22T00:07:00+01:00"
+      "lastSeen": "2026-12-22T11:15:00+01:00"
     }
   ],
   "powiazane": [
@@ -394,6 +397,22 @@
       "stop": "2026-12-26T00:55:00+01:00",
       "category": "dramat obyczajowy",
       "year": "2023"
+    },
+    {
+      "title": "Znachor - tajemnice filmowego planu",
+      "channel": "TVP Seriale",
+      "start": "2026-12-26T05:50:00+01:00",
+      "stop": "2026-12-26T06:04:00+01:00",
+      "category": "reportaż",
+      "year": "2014"
+    },
+    {
+      "title": "Znachor - tajemnice filmowego planu",
+      "channel": "TVP Kobieta",
+      "start": "2026-12-24T10:10:00+01:00",
+      "stop": "2026-12-24T10:25:00+01:00",
+      "category": "reportaż",
+      "year": "2014"
     }
   ]
 }
