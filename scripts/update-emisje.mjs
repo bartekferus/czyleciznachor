@@ -11,7 +11,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fetchEpg, combineEpg } from './lib/epg.mjs';
+import { fetchEpgWithRetry, combineEpg } from './lib/epg.mjs';
 import { readReczne } from './lib/reczne.mjs';
 import { mergeEmisje } from './lib/merge.mjs';
 import { channelDisplay } from './lib/channels.mjs';
@@ -34,9 +34,8 @@ async function readArchive() {
 async function fromEpg() {
   const files = await Promise.all(EPG_URLS.map(async (url) => {
     try {
-      return { url, ok: true, items: await fetchEpg(url) };
+      return { url, ok: true, items: await fetchEpgWithRetry(url) };
     } catch (err) {
-      console.warn(`epg.ovh: ${url} nie odpowiada (${err.message})`);
       return { url, ok: false, error: String(err?.message || err), items: [] };
     }
   }));

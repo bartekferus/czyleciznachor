@@ -83,6 +83,30 @@ export async function fetchEpg(url, { timeoutMs = 240_000 } = {}) {
   }
 }
 
+/** Przerwy przed kolejnymi próbami: razem 4 próby w ok. 2,5 minuty. */
+export const RETRY_PAUSES = [15_000, 45_000, 90_000];
+const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
+
+/**
+ * Pobranie z ponawianiem. epg.ovh czasem przez chwilę nie odpowiada serwerom GitHuba, a GitHub pomija część
+ * zaplanowanych uruchomień, więc na następną aktualizację czeka się nieraz kilka godzin.
+ * Po ostatniej nieudanej próbie rzuca jej błąd.
+ */
+export async function fetchEpgWithRetry(url, { pauses = RETRY_PAUSES, fetchOnce = fetchEpg, sleep = wait, log = console.warn } = {}) {
+  for (let i = 0; ; i++) {
+    try {
+      return await fetchOnce(url);
+    } catch (err) {
+      // „fetch failed” nic nie mówi; powód (np. ETIMEDOUT, ENOTFOUND) siedzi w err.cause.
+      const why = [err?.message || String(err), err?.cause?.code].filter(Boolean).join(', ');
+      const last = i >= pauses.length;
+      log(`epg.ovh: ${url}, próba ${i + 1} z ${pauses.length + 1} nieudana (${why})${last ? '' : `, następna za ${pauses[i] / 1000} s`}`);
+      if (last) throw new Error(why, { cause: err });
+      await sleep(pauses[i]);
+    }
+  }
+}
+
 /**
  * Wyniki z kilku plików epg.ovh w jeden. Pliki różnią się zasięgiem (plar.xml: kilka dni wstecz,
  * pl.xml: dzień dalej naprzód), więc czytamy oba; pozycja, która jest w obu, zostaje raz.

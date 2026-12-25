@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
-import { scanXmltv, combineEpg } from '../scripts/lib/epg.mjs';
+import { scanXmltv, combineEpg, fetchEpgWithRetry, RETRY_PAUSES } from '../scripts/lib/epg.mjs';
 import { readFile } from 'node:fs/promises';
 import { parseReczne } from '../scripts/lib/reczne.mjs';
 import { mergeEmisje } from '../scripts/lib/merge.mjs';
@@ -232,4 +232,37 @@ test('epg.ovh: oba pliki odpowiedziały, a emisji już nie ma — znika z archiw
   ];
   const epg = combineEpg([{ url: 'plar.xml', ok: true, items: [] }, { url: 'pl.xml', ok: true, items: [] }]);
   assert.deepEqual(mergeEmisje(archive, [{ source: 'epg.ovh', ok: epg.ok, complete: epg.complete, items: epg.items }], now), []);
+});
+
+test('epg.ovh: po nieudanej próbie skrypt czeka i próbuje dalej', async () => {
+  const slept = [], logs = [];
+  let calls = 0;
+  const items = await fetchEpgWithRetry('pl.xml', {
+    fetchOnce: async () => {
+      calls += 1;
+      if (calls < 3) throw new TypeError('fetch failed', { cause: { code: 'ETIMEDOUT' } });
+      return ['emisja'];
+    },
+    sleep: async (ms) => { slept.push(ms); },
+    log: (line) => logs.push(line),
+  });
+  assert.deepEqual(items, ['emisja']);
+  assert.deepEqual(slept, RETRY_PAUSES.slice(0, 2));
+  assert.equal(logs.length, 2);
+  assert.match(logs[0], /próba 1 z 4 nieudana \(fetch failed, ETIMEDOUT\), następna za 15 s/);
+});
+
+test('epg.ovh: udana pierwsza próba nie czeka, a po ostatniej nieudanej jest błąd z powodem', async () => {
+  const slept = [];
+  const opts = { sleep: async (ms) => { slept.push(ms); }, log: () => {} };
+  assert.deepEqual(await fetchEpgWithRetry('pl.xml', { ...opts, fetchOnce: async () => [] }), []);
+  assert.deepEqual(slept, []);
+
+  let calls = 0;
+  await assert.rejects(
+    fetchEpgWithRetry('pl.xml', { ...opts, fetchOnce: async () => { calls += 1; throw new Error('HTTP 503'); } }),
+    /HTTP 503/,
+  );
+  assert.equal(calls, RETRY_PAUSES.length + 1);
+  assert.deepEqual(slept, RETRY_PAUSES);
 });
