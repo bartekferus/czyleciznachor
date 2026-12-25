@@ -100,6 +100,8 @@ test('nazwy kanałów: skróty i stare nazwy znanych stacji dają ten sam klucz'
   assert.notEqual(channelKey('Polsat'), channelKey('Polsat 2'));
   assert.equal(channelDisplay('Novela'), 'Novela TV');
   assert.equal(channelDisplay('Stopklatka TV'), 'Stopklatka');
+  assert.equal(channelKey('Antena'), channelKey('Antena HD'));
+  assert.equal(channelDisplay('Antena'), 'Antena HD');
 });
 
 test('scalanie: ten sam wiersz dwa razy w pliku ręcznym daje jedną emisję', () => {
