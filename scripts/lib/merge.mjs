@@ -53,7 +53,16 @@ export function mergeEmisje(archive, results, now) {
     if (!Number.isFinite(start)) continue;
     const key = channelKey(a.channel);
     const twin = fresh.find((f) => f.key === key && Math.abs(f.start - start) <= SAME_AIRING_TOLERANCE);
-    if (twin) { twin.firstSeen = a.firstSeen; twin.sources = new Set([...twin.sources, ...(a.sources || [])]); continue; }
+    if (twin) {
+      // epg.ovh nie odpowiada: godziny, które wcześniej potwierdził, są pewniejsze niż te z pliku ręcznego.
+      const confirmed = (a.sources || []).includes('epg.ovh') && !a.stopEstimated && Number.isFinite(stop);
+      if (confirmed && !okSources.has('epg.ovh') && !twin.sources.has('epg.ovh')) {
+        twin.start = start; twin.stop = stop; twin.stopEstimated = false;
+      }
+      twin.firstSeen = a.firstSeen;
+      twin.sources = new Set([...twin.sources, ...(a.sources || [])]);
+      continue;
+    }
     if (stop <= now) {
       if (now - stop <= KEEP_PAST_DAYS * 24 * 60 * MIN) kept.push(a);
       continue;

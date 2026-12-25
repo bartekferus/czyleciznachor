@@ -236,6 +236,30 @@ test('epg.ovh: oba pliki odpowiedziały, a emisji już nie ma — znika z archiw
   assert.deepEqual(mergeEmisje(archive, [{ source: 'epg.ovh', ok: epg.ok, complete: epg.complete, items: epg.items }], now), []);
 });
 
+test('epg.ovh: gdy nie odpowie, plik ręczny nie cofa godzin, które wcześniej potwierdził', () => {
+  const now = Date.parse('2026-12-25T12:19:00+01:00');
+  const at = (iso) => Date.parse(iso);
+  const both = ['epg.ovh', 'reczne'];
+  const archive = [
+    { id: 'a', channel: 'TVC', start: '2026-12-25T20:50:00+01:00', stop: '2026-12-25T23:15:00+01:00', stopEstimated: false, sources: both, firstSeen: 'x' },
+    { id: 'b', channel: 'TVP Kultura', start: '2026-12-26T14:25:00+01:00', stop: '2026-12-26T16:40:00+01:00', stopEstimated: false, sources: both, firstSeen: 'x' },
+    { id: 'c', channel: 'Zoom TV', start: '2026-12-31T17:45:00+01:00', stop: '2026-12-31T20:15:00+01:00', stopEstimated: true, sources: ['reczne'], firstSeen: 'x' },
+  ];
+  const reczne = { source: 'reczne', ok: true, items: [
+    { channel: 'TVC', start: at('2026-12-25T20:45:00+01:00'), stop: at('2026-12-25T23:20:00+01:00') },
+    { channel: 'TVP Kultura', start: at('2026-12-26T14:20:00+01:00') },
+    { channel: 'Zoom TV', start: at('2026-12-31T17:55:00+01:00') },
+  ] };
+  const hours = (list) => list.map((m) => [m.channel, m.start.slice(11, 16), m.stop.slice(11, 16), m.stopEstimated]);
+  // Zoom TV zna tylko plik ręczny, więc jego poprawka wchodzi także w czasie awarii.
+  const expected = [['TVC', '20:50', '23:15', false], ['TVP Kultura', '14:25', '16:40', false], ['Zoom TV', '17:55', '20:25', true]];
+  assert.deepEqual(hours(mergeEmisje(archive, [{ source: 'epg.ovh', ok: false, complete: false, items: [] }, reczne], now)), expected);
+  assert.deepEqual(hours(mergeEmisje(archive, [{ source: 'epg.ovh', ok: true, complete: false, items: [] }, reczne], now)), expected);
+  // Gdy źródło odpowie, liczy się jego nowa godzina, a nie archiwum.
+  const moved = { source: 'epg.ovh', ok: true, complete: true, items: [{ channel: 'TVC', start: at('2026-12-25T21:00:00+01:00'), stop: at('2026-12-25T23:25:00+01:00') }] };
+  assert.deepEqual(hours(mergeEmisje(archive, [moved, reczne], now))[0], ['TVC', '21:00', '23:25', false]);
+});
+
 test('epg.ovh: po nieudanej próbie skrypt czeka i próbuje dalej', async () => {
   const slept = [], logs = [];
   let calls = 0;
