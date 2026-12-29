@@ -155,10 +155,19 @@
       </section>
 
       <section class="torn" aria-labelledby="h-zdarte">
-        <h2 id="h-zdarte">Ostatnie emisje</h2>
+        <h2 id="h-zdarte" tabindex="-1" data-stubs-title>Ostatnie emisje</h2>
         <p class="note" data-tally></p>
         <ol class="stubs" data-stubs-list></ol>
         <p class="note" data-stubs-empty hidden>W ostatnich 30 dniach nie leciał.</p>
+        <nav class="pager" aria-label="Strony ostatnich emisji" data-pager hidden>
+          <button type="button" class="btn" data-pager-newer>
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span>Nowsze</span>
+          </button>
+          <p class="pager__status" role="status" data-pager-status></p>
+          <button type="button" class="btn" data-pager-older>
+            <span>Starsze</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </nav>
       </section>
 
       <section class="related" aria-labelledby="h-przy-okazji" data-related hidden>

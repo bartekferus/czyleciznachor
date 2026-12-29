@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   normalize, computeState, plural, relDay, holiday, sunTimes, hhmm, answerSentence, icsFor, dayOfYear, split,
-  othersSentence, laterLeaves,
+  othersSentence, laterLeaves, stubsPage,
 } from '../site/shared/core.js';
 
 const data = normalize({
@@ -139,4 +139,26 @@ test('„Kolejne emisje” zaczynają się od jutra: dzisiejsze są na dzisiejsz
   assert.deepEqual(ids(computeState(data, at('2026-12-10T07:35:00+01:00'))), ['c'], 'rano w dniu emisji');
   assert.deepEqual(ids(computeState(data, at('2026-12-10T17:00:00+01:00'))), ['c'], 'w trakcie emisji');
   assert.deepEqual(ids(computeState(busy, at('2026-12-24T13:00:00+01:00'))), [], 'dwie trwające i jedna wieczorem: wszystkie dziś');
+});
+
+test('„Ostatnie emisje”: po 10 na stronę, od najnowszych, bez wychodzenia poza zakres', () => {
+  const now = at('2026-12-29T12:00:00+01:00');
+  const past = (n) => computeState(normalize({
+    emisje: Array.from({ length: n }, (_, i) => {
+      const start = now - (i + 1) * 24 * 3600e3;
+      return { id: `e${i + 1}`, channel: 'TVN', start: new Date(start).toISOString(), stop: new Date(start + 150 * 60e3).toISOString() };
+    }),
+    powiazane: [],
+  }), now);
+  const ids = (st, page) => stubsPage(st, page).items.map((e) => e.id);
+
+  const st = past(26);
+  assert.deepEqual([0, 1, 2].map((p) => stubsPage(st, p).items.length), [10, 10, 6]);
+  assert.deepEqual([ids(st, 0)[0], ids(st, 0).at(-1), ids(st, 1)[0], ids(st, 2).at(-1)], ['e1', 'e10', 'e11', 'e26']);
+  assert.equal(stubsPage(st).pages, 3);
+  assert.equal(stubsPage(st, 9).page, 2, 'gdy lista się skróci, zostaje ostatnia istniejąca strona');
+  assert.equal(stubsPage(st, -1).page, 0);
+  assert.equal(stubsPage(past(10)).pages, 1, 'równo 10 mieści się na jednej stronie');
+  assert.equal(stubsPage(past(11)).pages, 2);
+  assert.deepEqual(stubsPage(past(0)), { items: [], page: 0, pages: 1 });
 });

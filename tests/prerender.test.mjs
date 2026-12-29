@@ -94,3 +94,16 @@ test('wspólne zdania z core.js', () => {
   assert.equal(updatedSentence(normalize({})), null);
   assert.match(updatedSentence(normalize({ generatedAt: '2026-12-03T14:06:00+01:00', sources: { 'epg.ovh': { ok: false } } })), /Tym razem nie odpowiedziało: epg\.ovh\./);
 });
+
+test('ostatnie emisje w HTML: pierwsza strona, a przyciski czekają na skrypt', () => {
+  const now = at('2026-12-29T12:00:00+01:00');
+  const emisje = Array.from({ length: 12 }, (_, i) => {
+    const start = now - (i + 1) * 24 * 3600e3;
+    return { id: `e${i}`, channel: `Kanał ${i + 1}`, start: new Date(start).toISOString(), stop: new Date(start + 150 * 60e3).toISOString(), sources: ['reczne'] };
+  });
+  const out = prerender(html, { ...raw, emisje }, now);
+  const stubs = inner(out, 'data-stubs-list');
+  assert.equal(stubs.match(/<li /g).length, 10);
+  assert.match(stubs, /Kanał 1<[\s\S]*Kanał 10</);
+  assert.match(tagOf(out, 'data-pager'), /\shidden>/);
+});

@@ -58,7 +58,8 @@ const ui = {
   sheet: $('[data-sheet]'), back: $('#odwrot'), flip: $('[data-flip]'), unflip: $('[data-unflip]'),
   rate: $('[data-rate]'),
   leaves: $('[data-leaves]'), leavesEmpty: $('[data-leaves-empty]'), tear: $('[data-tear]'),
-  stubsList: $('[data-stubs-list]'), stubsEmpty: $('[data-stubs-empty]'), tally: $('[data-tally]'),
+  stubsTitle: $('[data-stubs-title]'), stubsList: $('[data-stubs-list]'), stubsEmpty: $('[data-stubs-empty]'), tally: $('[data-tally]'),
+  pager: $('[data-pager]'), pagerNewer: $('[data-pager-newer]'), pagerOlder: $('[data-pager-older]'), pagerStatus: $('[data-pager-status]'),
   related: $('[data-related]'), relatedList: $('[data-related-list]'),
   faq: $('[data-faq]'),
   updated: $('[data-updated]'),
@@ -232,8 +233,16 @@ function renderLeaves(st) {
 }
 
 // ---------- ostatnie emisje ----------
+let stubsAt = 0;   // strona listy; zostaje między odświeżeniami co minutę
 function renderStubs(st, norm) {
-  ui.stubsList.replaceChildren(...st.recent.map((e, i) => {
+  const { items, page, pages } = C.stubsPage(st, stubsAt);
+  stubsAt = page;
+  ui.pager.hidden = pages < 2;
+  ui.pagerNewer.disabled = page === 0;
+  ui.pagerOlder.disabled = page === pages - 1;
+  const status = `Strona ${page + 1} z ${pages}`;
+  if (ui.pagerStatus.textContent !== status) ui.pagerStatus.textContent = status;
+  ui.stubsList.replaceChildren(...items.map((e, i) => {
     const p = C.wParts(e.startMs);
     const age = Math.min(1, (st.now - e.stopMs) / (C.RECENT_DAYS * 864e5));
     return el('li', { class: 'stub', style: `--age:${age.toFixed(2)};--tilt:${(i % 2 ? .6 : -.5)}deg` },
@@ -250,6 +259,21 @@ function renderStubs(st, norm) {
   ui.tally.textContent = first
     ? `Ta strona notuje emisje od ${C.wParts(first.startMs).d} ${C.MONTHS_GEN[C.wParts(first.startMs).m - 1]} ${C.wParts(first.startMs).y}. Do dziś naliczyła ${count} ${C.plural(count, 'emisję', 'emisje', 'emisji')}.`
     : '';
+}
+
+function setupPager() {
+  const go = (step) => {
+    if (!data) return;
+    track(step > 0 ? 'ostatnie-starsze' : 'ostatnie-nowsze', step > 0 ? 'Ostatnie emisje: starsze' : 'Ostatnie emisje: nowsze');
+    stubsAt += step;
+    renderStubs(C.computeState(data, nowMs()), data);
+    // Przyciski są pod listą, a nową stronę czyta się od góry. Bez płynnego przewijania: strony mają różną wysokość
+    // i przeglądarka, poprawiając pozycję w trakcie, zatrzymywała się obok nagłówka.
+    ui.stubsTitle.focus({ preventScroll: true });
+    ui.stubsTitle.scrollIntoView({ block: 'start' });
+  };
+  ui.pagerNewer.addEventListener('click', () => go(-1));
+  ui.pagerOlder.addEventListener('click', () => go(1));
 }
 
 function renderRelated(st) {
@@ -434,6 +458,7 @@ async function main() {
   setupBack();
   setupTear();
   setupShare();
+  setupPager();
   renderDate(nowMs());
   lastDay = C.dayIndex(nowMs());
   try {

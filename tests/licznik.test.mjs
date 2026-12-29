@@ -23,7 +23,8 @@ test('stopka mówi, kto liczy odwiedziny', () => {
 
 test('kliknięcia: każda funkcja strony ma swoje zdarzenie', () => {
   const inApp = ['kalendarz-glowny', 'kalendarz-lista', 'kalendarz-kartka', 'daj-znac-udostepnione', 'daj-znac-pobrane',
-    'daj-znac-anulowane', 'daj-znac-blad', 'odwroc', 'wroc-z-odwrotu', 'nastepna-emisja', 'wroc-z-kartki'];
+    'daj-znac-anulowane', 'daj-znac-blad', 'odwroc', 'wroc-z-odwrotu', 'nastepna-emisja', 'wroc-z-kartki',
+    'ostatnie-starsze', 'ostatnie-nowsze'];
   for (const n of inApp) assert.ok(app.includes(`'${n}'`), `brak zdarzenia ${n} w app.js`);
   assert.ok(app.includes('track(`ocena-${l.id}`'), 'brak zdarzeń ocena-* przy linkach do ocen');
   assert.ok(app.includes('track(`pytanie-${id}`'), 'brak zdarzeń pytanie-* przy rozwijaniu pytań');

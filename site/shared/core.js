@@ -4,6 +4,7 @@
 export const TZ = 'Europe/Warsaw';
 export const SOON_MS = 24 * 3600e3;        // próg dużego odliczania
 export const RECENT_DAYS = 30;             // „niedawno”
+export const STUBS_PER_PAGE = 10;          // „Ostatnie emisje” na jednej stronie listy
 export const STALE_MS = 24 * 3600e3;       // dane starsze niż doba = mogą być nieaktualne
 const DAY = 864e5;
 
@@ -143,6 +144,13 @@ export function sameDayOthers(st, e) {
 export function laterLeaves(st) {
   const today = dayIndex(st.now);
   return st.upcoming.filter((e) => dayIndex(e.startMs) > today);
+}
+
+/** Strona listy „Ostatnie emisje” (od 0, od najnowszych). Numer spoza zakresu trafia na najbliższą istniejącą stronę. */
+export function stubsPage(st, page = 0) {
+  const pages = Math.max(1, Math.ceil(st.recent.length / STUBS_PER_PAGE));
+  const current = Math.min(Math.max(0, page), pages - 1);
+  return { items: st.recent.slice(current * STUBS_PER_PAGE, (current + 1) * STUBS_PER_PAGE), page: current, pages };
 }
 
 /**

@@ -153,7 +153,8 @@ export function prerender(html, rawData, now = Date.now()) {
   out = setInner(out, 'data-leaves', items.map((e, i) => leafHtml(e, items[i - 1])).join(''));
   out = setHidden(out, 'data-leaves-empty', items.length > 0);
 
-  out = setInner(out, 'data-stubs-list', st.recent.map((e, i) => stubHtml(e, i, now)).join(''));
+  // Pierwsza strona listy, jak po wczytaniu skryptu: treść niżej nie przeskakuje.
+  out = setInner(out, 'data-stubs-list', C.stubsPage(st).items.map((e, i) => stubHtml(e, i, now)).join(''));
   out = setHidden(out, 'data-stubs-empty', st.recent.length > 0);
   if (!st.recent.length && st.last) {
     out = setInner(out, 'data-stubs-empty', esc(nb(`W ostatnich 30 dniach nie leciał. Ostatnio: ${fullDate(st.last.startMs)}, ${st.last.channel}.`)));
