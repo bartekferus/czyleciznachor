@@ -27,7 +27,7 @@
       "id": "novelatv-20261210T1600",
       "channel": "Novela TV",
       "start": "2026-12-10T16:00:00+01:00",
-      "stop": "2026-12-10T18:40:00+01:00",
+      "stop": "2026-12-10T18:45:00+01:00",
       "stopEstimated": false,
       "sources": [
         "epg.ovh",
@@ -40,8 +40,8 @@
       "id": "novelatv-20261218T1600",
       "channel": "Novela TV",
       "start": "2026-12-18T16:00:00+01:00",
-      "stop": "2026-12-18T18:30:00+01:00",
-      "stopEstimated": true,
+      "stop": "2026-12-18T18:35:00+01:00",
+      "stopEstimated": false,
       "sources": [
         "epg.ovh",
         "reczne"
@@ -66,7 +66,7 @@
       "channel": "FilmBox+ One",
       "start": "2026-12-19T17:30:00+01:00",
       "stop": "2026-12-19T20:00:00+01:00",
-      "stopEstimated": true,
+      "stopEstimated": false,
       "sources": [
         "epg.ovh",
         "reczne"
@@ -204,10 +204,10 @@
       "lastSeen": "2026-12-29T09:05:00+01:00"
     },
     {
-      "id": "tvc-20261225T2045",
+      "id": "tvc-20261225T2050",
       "channel": "TVC",
-      "start": "2026-12-25T20:45:00+01:00",
-      "stop": "2026-12-25T23:20:00+01:00",
+      "start": "2026-12-25T20:50:00+01:00",
+      "stop": "2026-12-25T23:15:00+01:00",
       "stopEstimated": false,
       "sources": [
         "epg.ovh",
@@ -243,9 +243,9 @@
       "lastSeen": "2026-12-29T09:05:00+01:00"
     },
     {
-      "id": "tvpkultura-20261226T1420",
+      "id": "tvpkultura-20261226T1425",
       "channel": "TVP Kultura",
-      "start": "2026-12-26T14:20:00+01:00",
+      "start": "2026-12-26T14:25:00+01:00",
       "stop": "2026-12-26T16:40:00+01:00",
       "stopEstimated": false,
       "sources": [
@@ -256,11 +256,11 @@
       "lastSeen": "2026-12-29T09:05:00+01:00"
     },
     {
-      "id": "tvpkultura2-20261226T1420",
+      "id": "tvpkultura2-20261226T1425",
       "channel": "TVP Kultura 2",
-      "start": "2026-12-26T14:20:00+01:00",
-      "stop": "2026-12-26T16:50:00+01:00",
-      "stopEstimated": true,
+      "start": "2026-12-26T14:25:00+01:00",
+      "stop": "2026-12-26T16:35:00+01:00",
+      "stopEstimated": false,
       "sources": [
         "epg.ovh",
         "reczne"

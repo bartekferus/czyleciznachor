@@ -54,9 +54,10 @@ export function mergeEmisje(archive, results, now) {
     const key = channelKey(a.channel);
     const twin = fresh.find((f) => f.key === key && Math.abs(f.start - start) <= SAME_AIRING_TOLERANCE);
     if (twin) {
-      // epg.ovh nie odpowiada: godziny, które wcześniej potwierdził, są pewniejsze niż te z pliku ręcznego.
+      // Godziny potwierdzone wcześniej przez epg.ovh zostają, gdy emisja już się skończyła (dla minionych dni źródło
+      // oddaje starszą wersję programu, a potem żadnej) albo gdy epg.ovh nie odpowiada, a zna je tylko plik ręczny.
       const confirmed = (a.sources || []).includes('epg.ovh') && !a.stopEstimated && Number.isFinite(stop);
-      if (confirmed && !okSources.has('epg.ovh') && !twin.sources.has('epg.ovh')) {
+      if (confirmed && (stop <= now || (!okSources.has('epg.ovh') && !twin.sources.has('epg.ovh')))) {
         twin.start = start; twin.stop = stop; twin.stopEstimated = false;
       }
       twin.firstSeen = a.firstSeen;
